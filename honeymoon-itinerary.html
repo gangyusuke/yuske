@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>北欧ハネムーン旅程</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, tender and calm: a honeymoon keepsake that is also the working plan
+   IDEA a winter night-train ticket wallet: polar-night band, a line of stops, then the day sheets
+   PICTURE night sky with aurora curtains over Lapland and Tromsø, snowy hills, the route as a lit line of stops sized by date
+   COLOUR polar night #0c1b33, snow white, aurora #5fe3b0 accent, warm lamp #f2b25c for booked items
+   TYPE Shippori Mincho for titles + Zen Kaku Gothic New for text
+   LAYOUT laptop: title over full-width picture, figures row, then days as large hanging times; phone: same order, stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fbfcfe,#0a1426);--ink:light-dark(#14213a,#e8eef8);--mute:light-dark(#5b6a82,#9fb0c8);--line:light-dark(#dde4ee,#1f3150);--card:light-dark(#ffffff,#0f1c33);--night:#0c1b33;--aur:#5fe3b0;--aurD:light-dark(#0f8a63,#5fe3b0);--lamp:#f2b25c;--lampD:light-dark(#a8650a,#f2b25c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Shippori Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;line-height:1.15;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--night);color:#eef3fb;padding-bottom:0}
+.hero h1{font-size:clamp(32px,5vw,52px)}
+.hero .sub{color:#b9c7dc;margin:10px 0 0;font-size:17px}
+.fig{position:relative;height:clamp(260px,34vw,380px);margin-top:18px;margin-inline:calc(-1*max(5vw,16px))}
+@media(min-width:1380px){.fig{margin-inline:calc((1240px - 100vw)/2)}}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
+.stats div{background:var(--bg);padding:18px max(2vw,14px)}
+.stats b{display:block;font:800 clamp(26px,3.4vw,36px)/1.1 "Shippori Mincho",serif;white-space:nowrap}
+.stats span{color:var(--mute);font-size:14px}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+.nav a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.nav a:hover,.nav a:focus-visible{border-color:var(--aurD);outline:none}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:2}}
+.day{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:clamp(16px,3vw,40px);padding-block:28px;border-top:1px solid var(--line)}
+.day:first-child{border-top:0}
+.dh .n{font:800 15px/1 "Zen Kaku Gothic New",sans-serif;color:var(--aurD)}
+.dh h2{font-size:clamp(26px,3vw,34px);margin-top:6px}
+.dh .wd{font-size:.55em;color:var(--mute);margin-left:.3em}
+.dh p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.dh .stay{display:inline-block;margin-top:10px;font-size:14px;padding:3px 10px;border-radius:6px;background:color-mix(in srgb,var(--aur) 16%,transparent);color:var(--ink)}
+ol.items{list-style:none;margin:0;padding:0}
+.items li{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;gap:4px 16px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.items li:last-child{border-bottom:0}
+.t{font:700 22px/1.2 "Shippori Mincho",serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.what{font-weight:500;font-size:17px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:4px;font-size:14px;color:var(--mute)}
+.chip{font-size:13px;padding:1px 8px;border-radius:999px;white-space:nowrap;border:1px solid currentColor}
+.chip.ok{background:var(--lamp);border-color:var(--lamp);color:#2a1a00}
+.chip.need{color:var(--lampD)}
+.cost{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;color:var(--mute);font-size:15px;padding-top:4px}
+.aurora .what::after{content:"オーロラ";margin-left:8px;font-size:12px;font-weight:700;color:var(--aurD);vertical-align:2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:clamp(20px,4vw,48px)}
+h2.sec{font-size:clamp(26px,3vw,34px);margin-bottom:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500;font-size:14px}
+td.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.todo{list-style:none;margin:0;padding:0}
+.todo label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;min-height:44px}
+.todo input{width:20px;height:20px;margin-top:3px;accent-color:var(--aurD);flex:none}
+.todo input:checked+span{color:var(--mute);text-decoration:line-through}
+.todo small{display:block;color:var(--mute);font-size:14px;text-decoration:none}
+.note{color:var(--mute);font-size:14px;margin-top:14px}
+footer{background:var(--night);color:#b9c7dc;font-size:14px}
+@media(max-width:600px){.day{grid-template-columns:minmax(0,1fr)}.items li{grid-template-columns:4em minmax(0,1fr)}.cost{grid-column:2;text-align:left;padding-top:0}.t{font-size:19px}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:no-preference){.curtain{animation:sway 9s ease-in-out infinite alternate}}
+@keyframes sway{from{transform:translateX(-6px);opacity:.75}to{transform:translateX(6px);opacity:1}}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap">
+    <h1>フィンランドとノルウェー、冬の新婚旅行</h1>
+    <p class="sub">2027年2月11日（木・祝）〜 2月20日（土）の10日間。ロヴァニエミのイグルーとトロムソのフィヨルドでオーロラを待ち、最後はヘルシンキでゆっくり。</p>
+    <div class="fig" id="fig" role="img" aria-label="東京からロヴァニエミ、トロムソ、ヘルシンキを回って東京へ戻る旅のルート図"><svg id="route"></svg></div>
+  </div>
+</header>
+<div class="stats" id="stats"></div>
+<nav class="nav" id="nav" aria-label="日ごとの移動"></nav>
+<main>
+  <section class="band"><div class="wrap" id="days"></div></section>
+  <section class="band" style="border-top:1px solid var(--line)">
+    <div class="wrap two">
+      <div>
+        <h2 class="sec">これから予約するもの</h2>
+        <ul class="todo" id="todo"></ul>
+        <p class="note">チェックはこのブラウザにだけ保存されます。</p>
+      </div>
+      <div>
+        <h2 class="sec">宿泊と費用</h2>
+        <div style="overflow-x:auto"><table id="stay"></table></div>
+        <div style="overflow-x:auto;margin-top:22px"><table id="cost"></table></div>
+        <p class="note">現地費用は2人分の目安で、予約済みの航空券・列車と宿泊費は含みません。円換算は1ユーロ＝174円（2026年12月上旬）。ノルウェーの通貨はクローネですが、ほぼカードで払えます。</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="band"><div class="wrap">時差：フィンランドは日本の7時間遅れ、ノルウェーはさらに1時間遅れ。表の時刻はすべて現地時間です。</div></footer>
+<script>
+{
+const YEN=174;
+const D=[
+ {d:1,date:"2/11",wd:"木・祝",title:"東京 → ヘルシンキ",sub:"夜行列車でラップランドへ",stay:"夜行列車",it:[
+  ["8:20","羽田空港T3 出発（JAL JL047）","予約済み","飛行機",null,"直行便 約13時間20分"],
+  ["14:40","ヘルシンキ空港 到着","","",null,""],
+  ["16:00","空港 → ヘルシンキ中央駅へ","不要","電車",12,"HSLアプリでABCゾーンの切符（2人分）"],
+  ["夜","列車でロヴァニエミへ","予約済み","列車",null,"夜行列車の想定。時刻は予約内容で確認"]]},
+ {d:2,date:"2/12",wd:"金",title:"ロヴァニエミ",sub:"サンタの村とイグルー1泊目",stay:"Halo Igloos",it:[
+  ["朝","ロヴァニエミ到着","","",null,"チェックイン前に荷物を預けられるかイグルーに確認"],
+  ["10:00","サンタクロース村でサンタと写真撮影","不要","路線バス",80,"北極圏の境界線もここ。写真は有料"],
+  ["13:00","トナカイぞり体験","要予約","",150,""],
+  ["16:00","Halo Igloos チェックイン（1泊目）","予約済み","タクシー",30,"Sodankyläntie 2415, Rovaniemi／+358 44 4186402"],
+  ["19:00","夕食 → イグルーのベッドからオーロラ鑑賞","要予約","",150,"施設のレストランを予約しておくと楽",1]]},
+ {d:3,date:"2/13",wd:"土",title:"ロヴァニエミ",sub:"ハスキーの犬ぞりと2夜目のオーロラ",stay:"Halo Igloos",it:[
+  ["9:00","Halo Igloos 2泊目の確認","予約済み","",null,"2/12分と2/13分は別予約。部屋を移るか施設に確認"],
+  ["10:30","ハスキーサファリ（犬ぞり）","要予約","ツアー送迎",360,"防寒着は貸し出しがあることが多い"],
+  ["19:00","ディナー（ラップランド料理）","要予約","",150,""],
+  ["22:00","イグルーからオーロラ鑑賞（2夜目）","","",0,"",1]]},
+ {d:4,date:"2/14",wd:"日",title:"ロヴァニエミ → トロムソ",sub:"国境を越えてノルウェーの北極圏へ",stay:"トロムソのホテル",it:[
+  ["9:30","Halo Igloos チェックアウト → ロヴァニエミ空港へ","不要","タクシー",30,""],
+  ["11:00","ロヴァニエミ空港 出発 → トロムソへ（乗り継ぎ）","要予約","飛行機",500,"直行便はなく、ヘルシンキかオスロで乗り継ぎ（約5〜7時間）"],
+  ["16:00","トロムソ空港 到着 → ホテルにチェックイン","要予約","タクシー",30,"ここからノルウェー時間（フィンランドより1時間遅い）"],
+  ["19:00","ディナー（北極圏のシーフード）","要予約","徒歩",200,"ノルウェーは物価が高め"],
+  ["21:00","ケーブルカーで展望台へ（夜景）","不要","ケーブルカー",70,"山の上は街より暗くてオーロラが見やすい。帰りの最終便を確認",1]]},
+ {d:5,date:"2/15",wd:"月",title:"トロムソ",sub:"昼はフィヨルド、夜はオーロラツアー",stay:"トロムソのホテル",it:[
+  ["10:00","フィヨルドの絶景ツアー（クヴァロヤ島・ソマロイ方面）","要予約","ツアー送迎",250,"明るい時間に雪山と海のフィヨルドを回る"],
+  ["18:30","オーロラツアー（晴れている場所をバスで探しに行く）","要予約","ツアー送迎",300,"夜中まで続く。防寒着の貸し出しがあることが多い",1]]},
+ {d:6,date:"2/16",wd:"火",title:"トロムソ → ヘルシンキ",sub:"北極教会に寄ってから、フィンランドへ戻る",stay:"ヘルシンキのホテル",it:[
+  ["9:00","チェックアウト → 北極教会に寄って空港へ","不要","タクシー",60,""],
+  ["12:00","トロムソ空港 出発 → ヘルシンキへ","要予約","飛行機",300,"直行便は冬の季節便（約2時間）。ない日はオスロ乗り継ぎ。15:00頃着"],
+  ["16:00","空港 → 中央駅 → ホテルにチェックイン","要予約","電車",12,""],
+  ["18:00","Löylyでサウナ＋ディナー","要予約","トラム",200,"水着を持参"]]},
+ {d:7,date:"2/17",wd:"水",title:"ヘルシンキ",sub:"街の名所と北欧デザイン",stay:"ヘルシンキのホテル",it:[
+  ["10:00","マーケット広場・オールドマーケットホール","不要","徒歩",30,""],
+  ["12:00","ヘルシンキ大聖堂・元老院広場","不要","徒歩",0,""],
+  ["13:30","テンペリアウキオ教会（岩の教会）","不要","トラム",30,""],
+  ["15:00","デザイン地区で北欧雑貨ショッピング・カフェ","不要","トラム",130,""],
+  ["18:00","アイスパークでスケート → ディナー","不要","徒歩",170,"中央駅前の屋外リンク。靴は借りられる"]]},
+ {d:8,date:"2/18",wd:"木",title:"ヘルシンキ",sub:"マリメッコと海の要塞、最後の夜",stay:"ヘルシンキのホテル",it:[
+  ["10:00","マリメッコ本社（アウトレット＆カフェ）","不要","地下鉄",150,"ヘルットニエミ駅から徒歩。社員食堂でランチも"],
+  ["14:00","スオメンリンナ要塞（世界遺産）","不要","フェリー",20,"マーケット広場からフェリーで15分。凍った海が見られる"],
+  ["17:00","オーディ（中央図書館）","不要","徒歩",0,"3階から街を見渡せる。入館無料"],
+  ["19:00","ハネムーン最後の夜のディナー","要予約","徒歩",200,""]]},
+ {d:9,date:"2/19",wd:"金",title:"ヘルシンキ → 東京",sub:"朝はゆっくり、夕方の便で帰国",stay:"機内",it:[
+  ["10:00","カフェで朝ごはん → お土産の最終チェック","不要","徒歩",130,"免税手続きを忘れずに"],
+  ["14:00","空港へ移動","不要","電車",12,"出発の3時間前には空港へ"],
+  ["17:30","ヘルシンキ空港 出発（JAL JL048）","予約済み","飛行機",null,"直行便 約13時間55分"]]},
+ {d:10,date:"2/20",wd:"土",title:"東京",sub:"おかえりなさい",stay:"",it:[
+  ["14:25","羽田空港T3 到着","予約済み","",null,"お疲れさまでした"]]}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const all=D.flatMap(x=>x.it);
+const total=all.reduce((a,i)=>a+(i[4]||0),0);
+const nights=D.filter(x=>x.it.some(i=>i[6])).length;
+const yen=n=>Math.round(n*YEN/1e4)+"万円";
+
+document.getElementById("stats").innerHTML=[
+ ["10日間","2/11〜2/20"],["3都市","ロヴァニエミ・トロムソ・ヘルシンキ"],
+ [nights+"晩","オーロラのチャンス"],["€"+total.toLocaleString(),"現地費用の目安（約"+yen(total)+"）"]
+].map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join("");
+
+document.getElementById("nav").innerHTML=D.map(x=>`<a href="#day-${x.d}">${esc(x.date)} ${esc(x.title.split(" → ").pop())}</a>`).join("");
+
+const chip=b=>b==="予約済み"?'<span class="chip ok">予約済み</span>':b==="要予約"?'<span class="chip need">要予約</span>':"";
+document.getElementById("days").innerHTML=D.map(x=>`
+<article class="day" id="day-${x.d}">
+ <div class="dh"><div class="n">${x.d}日目</div><h2>${esc(x.date)}<span class="wd">（${esc(x.wd)}）</span></h2>
+  <p><b style="color:var(--ink)">${esc(x.title)}</b><br>${esc(x.sub)}</p>${x.stay?`<span class="stay">泊：${esc(x.stay)}</span>`:""}</div>
+ <ol class="items">${x.it.map(i=>`<li class="${i[6]?"aurora":""}"><div class="t">${esc(i[0])}</div>
+  <div><div class="what">${esc(i[1])}</div><div class="meta">${chip(i[2])}${i[3]?`<span>${esc(i[3])}</span>`:""}${i[5]?`<span>${esc(i[5])}</span>`:""}</div></div>
+  <div class="cost">${i[4]?"€"+i[4]:""}</div></li>`).join("")}</ol>
+</article>`).join("");
+
+const TODO=[
+ ["air1","ロヴァニエミ → トロムソの飛行機（2/14）","直行便なし。ヘルシンキかオスロで乗り継ぎ"],
+ ["air2","トロムソ → ヘルシンキの飛行機（2/16）","冬の季節便が飛んでいるか確認。なければオスロ乗り継ぎ"],
+ ["h1","トロムソのホテル 2泊（2/14〜2/16）",""],
+ ["h2","ヘルシンキのホテル 3泊（2/16〜2/19）","空港へ出やすい中央駅の近くが楽"],
+ ["t1","トナカイぞり（2/12）とハスキーサファリ（2/13）",""],
+ ["t2","トロムソのフィヨルドツアーとオーロラツアー（2/15）","天気で中止になったときの振替条件も確認"],
+ ["r1","レストラン：イグルーの夕食、Löyly、最後の夜のディナーなど",""]
+];
+let done={};try{done=JSON.parse(localStorage.getItem("hm-todo")||"{}")}catch(e){}
+const todo=document.getElementById("todo");
+todo.innerHTML=TODO.map(t=>`<li><label><input type="checkbox" id="todo-${t[0]}" data-k="${t[0]}"${done[t[0]]?" checked":""}><span>${esc(t[1])}${t[2]?`<small>${esc(t[2])}</small>`:""}</span></label></li>`).join("");
+todo.addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)return;done[k]=e.target.checked;try{localStorage.setItem("hm-todo",JSON.stringify(done))}catch(err){}});
+
+const STAY=[["2/11","夜行列車","1泊","予約済み"],["2/12〜2/14","ロヴァニエミ（Halo Igloos）","2泊","予約済み"],["2/14〜2/16","トロムソ","2泊","要予約"],["2/16〜2/19","ヘルシンキ","3泊","要予約"],["2/19","機内","1泊","予約済み"]];
+document.getElementById("stay").innerHTML="<thead><tr><th>日付</th><th>場所</th><th>泊数</th><th>予約</th></tr></thead><tbody>"+STAY.map(s=>`<tr><td style="white-space:nowrap">${esc(s[0])}</td><td>${esc(s[1])}</td><td class="r">${esc(s[2])}</td><td>${chip(s[3])}</td></tr>`).join("")+"</tbody>";
+
+const groups=[["フィンランド・ラップランド",[1,2,3]],["トロムソ（移動含む）",[4,5]],["ヘルシンキ（移動含む）",[6,7,8,9]]];
+const sumDays=ds=>D.filter(x=>ds.includes(x.d)).flatMap(x=>x.it).reduce((a,i)=>a+(i[4]||0),0);
+document.getElementById("cost").innerHTML="<thead><tr><th>区間</th><th style='text-align:right'>ユーロ</th><th style='text-align:right'>円の目安</th></tr></thead><tbody>"+
+ groups.map(g=>{const v=sumDays(g[1]);return `<tr><td>${esc(g[0])}</td><td class="r">€${v.toLocaleString()}</td><td class="r">約${yen(v)}</td></tr>`}).join("")+
+ `<tr><td><b>合計</b></td><td class="r"><b>€${total.toLocaleString()}</b></td><td class="r"><b>約${yen(total)}</b></td></tr></tbody>`;
+
+const STOPS=[["東京","2/11",0],["ロヴァニエミ","2/12〜14",1],["トロムソ","2/14〜16",3],["ヘルシンキ","2/16〜19",5],["東京","2/20",9]];
+const svg=document.getElementById("route");
+const draw=()=>{
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const m=Math.max(36,W*.06),ly=H*.66,x=d=>m+(W-2*m)*d/9,narrow=W<560;
+ let s=1;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+ let stars="";for(let i=0;i<70;i++)stars+=`<circle cx="${(rnd()*W).toFixed(1)}" cy="${(rnd()*ly*.8).toFixed(1)}" r="${(rnd()*1.3+.3).toFixed(2)}" fill="#fff" opacity="${(rnd()*.6+.2).toFixed(2)}"/>`;
+ const curtain=(x0,x1)=>{let p="";for(let px=x0;px<=x1;px+=narrow?3:4){const k=(px-x0)/(x1-x0),top=ly*.12+Math.sin(k*9)*ly*.06+Math.sin(k*23)*ly*.02,len=ly*(.32+.18*Math.sin(k*5+1))+rnd()*ly*.08;p+=`<line x1="${px.toFixed(1)}" y1="${top.toFixed(1)}" x2="${px.toFixed(1)}" y2="${(top+len).toFixed(1)}" stroke="url(#ag)" stroke-width="${narrow?2.4:3.2}" opacity="${(.25+rnd()*.55).toFixed(2)}"/>`}return `<g class="curtain">${p}</g>`};
+ const hills=(y,amp,c,seed)=>{s=seed;let d=`M0 ${H} L0 ${y}`;for(let i=0;i<=12;i++){const px=W*i/12,py=y-rnd()*amp;d+=` Q ${px-W/24} ${py-amp*.4}, ${px} ${py}`}return `<path d="${d} L${W} ${H} Z" fill="${c}"/>`};
+ let segs="";for(let i=0;i<STOPS.length-1;i++){const a=x(STOPS[i][2]),b=x(STOPS[i+1][2]);segs+=`<line x1="${a}" y1="${ly}" x2="${b}" y2="${ly}" stroke="${i===1||i===2?"#5fe3b0":"#f2b25c"}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${i===0||i===3?"2 9":"0"}"/>`}
+ const lab=STOPS.map((p,i)=>{const cx=x(p[2]),below=narrow&&i%2===1,ty=below?ly+28:ly-18,anchor=i===0?"start":i===STOPS.length-1?"end":"middle",tx=i===0?cx-6:i===STOPS.length-1?cx+6:cx;
+  return `<circle cx="${cx}" cy="${ly}" r="8" fill="#0c1b33" stroke="#fff" stroke-width="3"/>
+  <text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="${narrow?14:16}" font-weight="700" fill="#fff">${esc(p[0])}</text>`+(narrow?"":`
+  <text x="${tx}" y="${ly+30}" text-anchor="${anchor}" font-size="13" fill="#d6e0ee">${esc(p[1])}</text>`)}).join("");
+ s=7;
+ svg.innerHTML=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1b33"/><stop offset="1" stop-color="#1a3358"/></linearGradient>
+ <linearGradient id="ag" gradientUnits="userSpaceOnUse" x1="0" y1="${ly*.08}" x2="0" y2="${ly*.75}"><stop offset="0" stop-color="#5fe3b0" stop-opacity="0"/><stop offset=".35" stop-color="#5fe3b0" stop-opacity=".9"/><stop offset="1" stop-color="#7fd4ff" stop-opacity="0"/></linearGradient></defs>
+ <rect width="${W}" height="${H}" fill="url(#sky)"/>${stars}
+ ${curtain(x(.5),x(5.4))}
+ ${hills(ly-8,H*.12,"#203a5f",11)}${hills(ly+40,H*.08,"#dfe8f3",23)}${hills(ly+70,H*.06,"#f7fafd",31)}
+ <style>svg text{paint-order:stroke;stroke:#0c1b33;stroke-width:4px;font-family:"Zen Kaku Gothic New",sans-serif}</style>
+ ${segs}${lab}`;
+};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+}
+</script>
+</body>
+</html>
