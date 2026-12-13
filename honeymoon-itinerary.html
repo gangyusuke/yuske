@@ -103,6 +103,7 @@ footer{background:var(--night);color:#b9c7dc;font-size:14px}
 .mini text{fill:#10264a;font-size:30px;font-weight:800;paint-order:stroke;stroke:#f4f8fc;stroke-width:7px}
 .minif figcaption{font-size:14px;color:var(--mute);margin-top:6px}
 @media(prefers-reduced-motion:no-preference){.mini .ring{animation:pulse 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pulse{from{transform:scale(.5);opacity:.6}to{transform:scale(1.6);opacity:0}}}
+.cost small{display:block;font-size:12px;color:var(--mute);font-weight:400}
 </style>
 </head>
 <body>
@@ -149,7 +150,7 @@ footer{background:var(--night);color:#b9c7dc;font-size:14px}
         <h2 class="sec">宿泊と費用</h2>
         <div style="overflow-x:auto"><table id="stay"></table></div>
         <div style="overflow-x:auto;margin-top:22px"><table id="cost"></table></div>
-        <p class="note">現地費用は2人分の目安で、予約済みの航空券・列車と宿泊費は含みません。円換算はスプレッドシートと同じ1ユーロ＝170円。ノルウェーの通貨はクローネですが、ほぼカードで払えます。</p>
+        <p class="note">現地費用は2人分の目安（1人あたりはその半分）で、予約済みの航空券・列車と宿泊費は含みません。円換算はスプレッドシートと同じ1ユーロ＝170円。ノルウェーの通貨はクローネですが、ほぼカードで払えます。</p>
         <h2 class="sec" style="margin-top:36px">支払い済みと精算</h2>
         <div style="overflow-x:auto"><table id="paid"></table></div>
         <p class="note" id="settle"></p>
@@ -227,11 +228,12 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const all=D.flatMap(x=>x.it);
 const total=all.reduce((a,i)=>a+(i[4]||0),0);
 const nights=D.filter(x=>x.it.some(i=>i[6])).length;
+const half=n=>Math.round(n/2);
 const yen=n=>Math.round(n*YEN/1e4)+"万円";
 
 document.getElementById("stats").innerHTML=[
  ["10日間","2/11〜2/20"],["5都市","ロヴァニエミ・トロムソ・オスロ・ヘルシンキ・タリン"],
- [nights+"晩","オーロラのチャンス"],["€"+total.toLocaleString(),"現地費用の目安（約"+yen(total)+"）"]
+ [nights+"晩","オーロラのチャンス"],["€"+total.toLocaleString(),"現地費用・2人分（約"+yen(total)+"）"],["€"+half(total).toLocaleString(),"1人あたり（約"+yen(half(total))+"）"]
 ].map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join("");
 
 document.getElementById("nav").innerHTML=D.map(x=>`<a href="#day-${x.d}">${esc(x.date)} ${esc(x.title.split(" → ").pop().replace("日帰り",""))}</a>`).join("");
@@ -251,7 +253,7 @@ document.getElementById("days").innerHTML=D.map(x=>`
   <p><b style="color:var(--ink)">${esc(x.title)}</b><br>${esc(x.sub)}</p>${x.stay?`<span class="stay">泊：${esc(x.stay)}</span>`:""}${mini(x.d)}</div>
  <ol class="items">${x.it.map(i=>`<li class="${i[6]?"aurora":""}"><div class="t">${esc(i[0])}</div>
   <div><div class="what">${esc(i[1])}</div><div class="meta">${chip(i[2])}${i[3]?`<span>${esc(i[3])}</span>`:""}${i[5]?`<span>${esc(i[5])}</span>`:""}</div></div>
-  <div class="cost">${i[4]?"€"+i[4]:""}</div></li>`).join("")}</ol>
+  <div class="cost">${i[4]?`€${i[4]}<small>1人 €${half(i[4])}</small>`:""}</div></li>`).join("")}</ol>
 </article>`).join("");
 
 const TODO=[
@@ -275,9 +277,9 @@ document.getElementById("stay").innerHTML="<thead><tr><th>日付</th><th>場所<
 
 const groups=[["フィンランド・ラップランド",[1,2,3]],["トロムソ（移動含む）",[4,5]],["オスロ寄り道とヘルシンキ",[6,7,9]],["タリン日帰り",[8]]];
 const sumDays=ds=>D.filter(x=>ds.includes(x.d)).flatMap(x=>x.it).reduce((a,i)=>a+(i[4]||0),0);
-document.getElementById("cost").innerHTML="<thead><tr><th>区間</th><th style='text-align:right'>ユーロ</th><th style='text-align:right'>円の目安</th></tr></thead><tbody>"+
- groups.map(g=>{const v=sumDays(g[1]);return `<tr><td>${esc(g[0])}</td><td class="r">€${v.toLocaleString()}</td><td class="r">約${yen(v)}</td></tr>`}).join("")+
- `<tr><td><b>合計</b></td><td class="r"><b>€${total.toLocaleString()}</b></td><td class="r"><b>約${yen(total)}</b></td></tr></tbody>`;
+document.getElementById("cost").innerHTML="<thead><tr><th>区間</th><th style='text-align:right'>ユーロ</th><th style='text-align:right'>円の目安</th><th style='text-align:right'>1人あたり</th></tr></thead><tbody>"+
+ groups.map(g=>{const v=sumDays(g[1]);return `<tr><td>${esc(g[0])}</td><td class="r">€${v.toLocaleString()}</td><td class="r">約${yen(v)}</td><td class="r">約${yen(half(v))}</td></tr>`}).join("")+
+ `<tr><td><b>合計</b></td><td class="r"><b>€${total.toLocaleString()}</b></td><td class="r"><b>約${yen(total)}</b></td><td class="r"><b>約${yen(half(total))}</b></td></tr></tbody>`;
 
 const PAID=[["航空券 日本⇄ヘルシンキ（2名）",421400,"のん"],["VR寝台列車 ヘルシンキ→ロヴァニエミ",60904,"のん"],["Halo Igloos（2泊分、うち2/13はキャンセル済み）",374000,"ゆうすけ"],["タリン往復フェリー（2名）",13192,""]];
 const jp=n=>"¥"+n.toLocaleString();
