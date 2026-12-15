@@ -11,7 +11,8 @@
     "ir-10-3916387",
     "swap-10-4426515",
     "swap-10-4036133",
-    "swap-13-4723086"
+    "swap-13-4723086",
+    "swap-15-4259545"
   ],
   "dailyNotices": {
     "2026-09-20:final-sun": true,
@@ -62,6 +63,7 @@
     "2026-12-08:waiver-tue": true,
     "2026-12-09:waiver-wed": true,
     "2026-12-11:status-fri": true,
-    "2026-12-13:final-sun": true
+    "2026-12-13:final-sun": true,
+    "2026-12-15:waiver-tue": true
   }
 }
