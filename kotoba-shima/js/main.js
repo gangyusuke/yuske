@@ -8,8 +8,7 @@
   let S = null; // 保存する状態
   let lang = null; // { meaningId: 'ぽこ語' }
   let flow = []; // ステップの並び
-  let audioOn = true;
-  let actx = null;
+  let lastStep = null; // 画面切り替えの演出用
 
   // ---------- DOM ヘルパー ----------
   const $app = document.getElementById('app');
@@ -82,55 +81,41 @@
     if (n >= CONFIRM_LINES && g !== id) return 'bad';
     return 'maybe';
   }
+  let decoded = []; // まとめて演出する
   function checkConfirm() {
     for (const id of Object.keys(S.heard)) {
       if (S.confirmed[id]) continue;
       if (S.guess[id] === id && S.heard[id].length >= CONFIRM_LINES) {
         S.confirmed[id] = true;
         const c = CARD[id];
-        toast(`「${lang[id]}」＝ ${c.icon} ${c.label}　解読！`, 'gold');
-        chime();
+        decoded.push({ snd: lang[id], icon: c.icon, label: c.label });
       }
     }
     save();
+    if (decoded.length) setTimeout(celebrate, 60);
+  }
+  function celebrate() {
+    const list = decoded; decoded = [];
+    if (!list.length) return;
+    Snd.sfx('decode');
+    FX.burst(document.querySelector('.stage'));
+    list.forEach((d, i) => setTimeout(() => decodeBanner(d), i * 500));
+  }
+  function decodeBanner(d) {
+    const b = el('div', { class: 'decode-banner' },
+      el('div', { class: 'db-icon' }, d.icon),
+      el('div', null, el('div', { class: 'db-snd' }, `「${d.snd}」`), el('div', { class: 'db-mean' }, `＝ ${d.label}`)),
+      el('div', { class: 'db-tag' }, '解読！'));
+    document.body.append(b);
+    setTimeout(() => b.classList.add('out'), 1800);
+    setTimeout(() => b.remove(), 2300);
   }
   const confirmedCount = () => Object.keys(S.confirmed).length;
 
-  // ---------- 音（ぽこ語のおしゃべり音） ----------
-  function ensureAudio() {
-    if (!actx) {
-      try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
-    }
-    if (actx && actx.state === 'suspended') actx.resume();
-  }
-  function blip(freq, t0, dur, type) {
-    const o = actx.createOscillator();
-    const g = actx.createGain();
-    o.type = type || 'triangle';
-    o.frequency.setValueAtTime(freq, t0);
-    o.frequency.exponentialRampToValueAtTime(freq * 1.15, t0 + dur * 0.7);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(actx.destination);
-    o.start(t0); o.stop(t0 + dur + 0.02);
-  }
-  // 同じ音節は同じ高さで鳴るので、耳でも単語を聞き分けられる
-  function babble(text, base) {
-    if (!audioOn || !actx) return;
-    let t = actx.currentTime + 0.02;
-    for (const ch of text) {
-      if (/[ゃゅょぅー]/.test(ch)) continue;
-      const f = base * Math.pow(2, ((Pokogo.hashStr(ch) % 9) - 4) / 12);
-      blip(f, t, 0.09);
-      t += 0.1;
-    }
-  }
-  function chime() {
-    if (!audioOn || !actx) return;
-    const t = actx.currentTime + 0.02;
-    [880, 1109, 1319].forEach((f, i) => blip(f, t + i * 0.08, 0.25, 'sine'));
-  }
+  // ---------- 音（fx.js の Sound を使う） ----------
+  const Snd = FX.Sound;
+  const ensureAudio = () => Snd.ensure();
+  function babble(text, base) { return Snd.babble(text, base, Pokogo.hashStr); }
 
   // ---------- 共通UI ----------
   function toast(msg, kind) {
@@ -143,7 +128,7 @@
   function header() {
     return el('header', { class: 'hud' },
       el('div', { class: 'code' }, '島コード ', el('b', null, S.code)),
-      el('button', { class: 'icon-btn', 'aria-label': audioOn ? '音を消す' : '音を出す', onclick: (e) => { audioOn = !audioOn; ensureAudio(); e.currentTarget.textContent = audioOn ? '🔊' : '🔇'; } }, audioOn ? '🔊' : '🔇'),
+      el('button', { class: 'icon-btn', 'aria-label': Snd.on ? '音を消す' : '音を出す', onclick: (e) => { const on = Snd.toggle(); e.currentTarget.textContent = on ? '🔊' : '🔇'; e.currentTarget.setAttribute('aria-label', on ? '音を消す' : '音を出す'); } }, Snd.on ? '🔊' : '🔇'),
       el('button', { class: 'book-btn', onclick: openNotebook }, '📖 手帳 ', el('span', { class: 'pill' }, `${confirmedCount()}/${MEANINGS.length}`)));
   }
 
@@ -155,7 +140,7 @@
     const st = statusOf(w);
     const g = S.guess[w];
     const mark = st === 'ok' ? CARD[w].icon : st === 'bad' ? '？' : g ? CARD[g].icon : '・';
-    return el('button', { class: 'chip st-' + st, onclick: (e) => { e.stopPropagation(); openPicker(w); } },
+    return el('button', { class: 'chip st-' + st, onclick: (e) => { e.stopPropagation(); Snd.sfx('pop'); openPicker(w); } },
       el('span', { class: 'snd' }, lang[w]),
       el('span', { class: 'gs' }, mark));
   }
@@ -168,6 +153,7 @@
   function stage(opts) {
     const { chars, speaker, line, emo } = opts;
     const st = el('div', { class: 'stage scene-' + (opts.sceneId || '') });
+    st.append(FX.scenery(opts.sceneId));
     if (line) {
       const speech = el('div', { class: 'speech' },
         el('div', { class: 'who' }, CHARS[speaker].name),
@@ -199,8 +185,17 @@
 
   function speak(line, speaker) {
     hear(line, S._curKey || 'x');
-    ensureAudio();
-    babble(lineText(line), CHARS[speaker].voice);
+    talk(line, speaker);
+  }
+  // 口パク：話している間、キャラがぷにぷに動く
+  function talk(line, speaker) {
+    const ms = babble(lineText(line), CHARS[speaker].voice);
+    setTimeout(() => {
+      const img = document.querySelector(`.char.active img[alt="${CHARS[speaker].name}"]`);
+      if (!img) return;
+      img.classList.add('talking');
+      setTimeout(() => img.classList.remove('talking'), Math.max(ms, 300));
+    }, 0);
   }
 
   // ---------- 画面 ----------
@@ -210,17 +205,26 @@
     if (S.screen === 'result') return renderResult();
     const step = flow[S.step];
     if (!step) { S.screen = 'result'; save(); return renderResult(); }
+    Snd.bgm(step.scene);
     const fn = { narr: renderNarr, talk: renderTalk, teach: renderTeach, say: renderSay, build: renderBuild }[step.type];
     fn(step);
+    if (lastStep !== S.step) {
+      const scr = $app.querySelector('.screen');
+      const prev = flow[lastStep];
+      if (scr) scr.classList.add(prev && prev.scene !== step.scene ? 'enter-scene' : 'enter');
+      lastStep = S.step;
+    }
   }
 
   function next() {
+    Snd.sfx('page');
     S.step++;
     save();
     render();
   }
 
   function renderTitle() {
+    Snd.bgm('title');
     const saved = loadSave();
     const params = new URLSearchParams(location.search);
     const urlCode = Pokogo.normalizeCode(params.get('island'));
@@ -244,11 +248,20 @@
   }
 
   function renderNarr(step) {
+    const text = el('p', { class: 'narr-text' });
+    const tap = el('div', { class: 'tap', style: 'visibility:hidden' }, 'タップしてすすむ ▼');
+    const chars = [...step.text];
+    let n = 0;
+    const timer = setInterval(() => {
+      n++;
+      text.textContent = chars.slice(0, n).join('');
+      if (n >= chars.length) finish();
+    }, 45);
+    function finish() { clearInterval(timer); text.textContent = step.text; n = chars.length; tap.style.visibility = ''; }
     const scr = el('div', { class: 'screen' }, header(),
-      el('div', { class: 'stage narr-stage scene-' + step.scene }, el('div', { class: 'chars' })),
-      el('div', { class: 'panel narr', onclick: next },
-        el('p', { class: 'narr-text' }, step.text),
-        el('div', { class: 'tap' }, 'タップしてすすむ ▼')));
+      el('div', { class: 'stage narr-stage scene-' + step.scene }, FX.scenery(step.scene), el('div', { class: 'chars' })),
+      el('div', { class: 'panel narr', onclick: () => { if (n < chars.length) finish(); else { clearInterval(timer); next(); } } },
+        text, tap));
     $app.append(scr);
   }
 
@@ -285,7 +298,7 @@
         el('div', { class: 'meter' }, `この子のことば：${progress} / ${sc.keys.length} 解読`,
           el('div', { class: 'bar' }, el('i', { style: `width:${(progress / sc.keys.length) * 100}%` }))),
         el('div', { class: 'actions' },
-          el('button', { class: 'btn', onclick: () => { $app.innerHTML = ''; renderTalk(step, true); ensureAudio(); babble(lineText(line), CHARS[sc.char].voice); } }, '🔁 もう一回聞く'),
+          el('button', { class: 'btn', onclick: () => { $app.innerHTML = ''; renderTalk(step, true); talk(line, sc.char); } }, '🔁 もう一回聞く'),
           done
             ? el('button', { class: 'btn primary pulse', onclick: next }, `${CHARS[sc.char].name}が、なにか言いたそう…`)
             : el('button', { class: 'btn primary', onclick: () => { $app.innerHTML = ''; renderTalk(step); } }, '💬 話しかける')))));
@@ -320,7 +333,7 @@
       stage({ chars: charsFor(step.scene), speaker: step.char, line: step.line, sceneId: step.scene }),
       el('div', { class: 'panel' },
         el('div', { class: 'actions' },
-          el('button', { class: 'btn', onclick: () => { ensureAudio(); babble(lineText(step.line), CHARS[step.char].voice); } }, '🔁 もう一回聞く'),
+          el('button', { class: 'btn', onclick: () => { talk(step.line, step.char); } }, '🔁 もう一回聞く'),
           el('button', { class: 'btn primary', onclick: next }, 'つぎへ ▶')))));
   }
 
@@ -353,7 +366,7 @@
       setTimeout(() => {
         if (likeRun) {
           st.result = { kind: 'great', speaker: 'piyo', emo: 'love', line: { w: ['you', 'like', 'like'], emo: 'love', gesture: 'しろもちといっしょに、あなたにとびついてきた！' } };
-          babble(lineText(st.result.line), CHARS.piyo.voice); chime();
+          babble(lineText(st.result.line), CHARS.piyo.voice); Snd.sfx('fanfare'); setTimeout(() => FX.burst(document.querySelector('.stage')), 80);
         } else if (hasLike) {
           st.result = { kind: 'good', speaker: 'shiromochi', emo: 'happy', line: { w: ['me', 'you', 'like'], emo: 'happy', gesture: 'うれしそう。でも、もっと気持ちをこめられる気がする…' } };
           babble(lineText(st.result.line), CHARS.shiromochi.voice);
@@ -382,6 +395,7 @@
   }
 
   function renderResult() {
+    Snd.bgm('finale');
     const great = S.ending && S.ending.kind === 'great';
     const rows = MEANINGS.filter((m) => S.heard[m.id]).map((m) => el('tr', { class: S.confirmed[m.id] ? 'ok' : '' },
       el('td', { class: 'snd' }, lang[m.id]),
@@ -461,7 +475,7 @@
     const grid = el('div', { class: 'cards' }, CARDS.map((c) => el('button', {
       class: 'card' + (S.guess[id] === c.id ? ' sel' : ''),
       disabled: confirmed || (usedByConfirmed.has(c.id) && c.id !== id) ? true : null,
-      onclick: () => { S.guess[id] = c.id; checkConfirm(); close(); },
+      onclick: () => { Snd.sfx('pick'); S.guess[id] = c.id; checkConfirm(); close(); },
     }, el('span', { class: 'ic' }, c.icon), el('span', { class: 'lb' }, c.label))));
     close = modal(el('div', null,
       el('h2', null, `「${lang[id]}」って、どういう意味？`),
