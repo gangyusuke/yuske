@@ -45,7 +45,7 @@
     S = state;
     lang = Pokogo.generate(S.code, MEANINGS);
     flow = buildFlow();
-    history.replaceState(null, '', '?island=' + S.code);
+    try { history.replaceState(null, '', '?island=' + S.code); } catch (e) { /* 埋め込み表示などでは無視 */ }
     save();
     render();
   }
@@ -387,7 +387,6 @@
       el('td', { class: 'snd' }, lang[m.id]),
       el('td', null, `${CARD[m.id].icon} ${CARD[m.id].label}`),
       el('td', null, S.confirmed[m.id] ? '解読！' : S.guess[m.id] ? (S.guess[m.id] === m.id ? 'おしい' : `${CARD[S.guess[m.id]].icon}と思ってた`) : '—')));
-    const url = location.origin + location.pathname + '?island=' + S.code;
     $app.append(el('div', { class: 'result-screen' },
       el('h1', null, great ? 'だいすき、伝わった！' : 'おしまい'),
       el('div', { class: 'lineup' }, ['shiromochi', 'piyo'].map((id) => el('img', { class: great ? 'hop' : '', src: CHARS[id].img, alt: CHARS[id].name }))),
@@ -398,7 +397,7 @@
       el('table', { class: 'dict' }, el('thead', null, el('tr', null, el('th', null, 'ぽこ語'), el('th', null, 'いみ'), el('th', null, 'あなた'))), el('tbody', null, rows)),
       el('p', { class: 'note' }, `この島のコード：${S.code}（友だちに送ると、同じぽこ語で遊べるよ）`),
       el('div', { class: 'menu' },
-        el('button', { class: 'btn', onclick: () => { navigator.clipboard && navigator.clipboard.writeText(url).then(() => toast('URLをコピーしました')); } }, '🔗 この島のURLをコピー'),
+        el('button', { class: 'btn', onclick: () => { try { navigator.clipboard.writeText(`ことばのしま 島コード ${S.code}`).then(() => toast('島コードをコピーしました'), () => toast('コピーできませんでした')); } catch (e) { toast('コピーできませんでした'); } } }, '📋 島コードをコピー'),
         el('button', { class: 'btn', onclick: () => startWith(newState(S.code)) }, '同じ島でもう一度'),
         el('button', { class: 'btn primary', onclick: () => startWith(newState(Pokogo.randomCode())) }, 'あたらしい島へ'))));
   }
