@@ -6,7 +6,7 @@ const LEVELS = [
       '#.#..#o#..#.#', '#.#.......#.#', '#...........#', '#.##.oo..##.#', '#.#.......#.#',
       '#.#..##...#.#', '#.p..##.....#', '#.##....##..#', '#.....S.....#', '#############'],
     guards: [{ path: [[1, 3], [11, 3], [11, 7], [1, 7]], loop: true }] },
-  { name: 'おしいれ', hint: '毛布をかぶって止まれば、もやは素通りする',
+  { name: 'おしいれ', hint: 'ふたりで毛布をかぶって止まれば、もやは素通りする',
     map: [
       '#############', '#.....G.....#', '#.###...###.#', '#.#p......#.#', '#.#.#####.#.#',
       '#...........#', '###.##.##.###', '#...#...#...#', '#.o.#.o.#.o.#', '#...........#',
@@ -58,6 +58,9 @@ class Sim {
       if (c === 'G') this.goal = { x: x + .5, y: y + .5 };
       if (c === 'p') this.pillowAt = { x: x + .5, y: y + .5 };
     }));
+    // 相方 q。先頭 p のすぐ後ろをついて歩く
+    const side = [-1, 1].find(d => !this.solid(this.p.x + d, this.p.y)) || 0;
+    this.q = { x: this.p.x + side * .7, y: this.p.y, a: this.p.a, moving: false }; this.trail = [];
     this.guards = L.guards.map(g => {
       const n = g.path[1] || g.path[0];
       return { def: g, x: g.path[0][0] + .5, y: g.path[0][1] + .5, speed: g.speed || SPEED.patrol,
@@ -134,13 +137,37 @@ class Sim {
     const s = Math.min(d, speed * dt); g.x += (tx - g.x) / d * s; g.y += (ty - g.y) / d * s;
     return false;
   }
+  clear(a, b) { // a から b へ体ごとまっすぐ行けるか
+    const d = Math.hypot(b.x - a.x, b.y - a.y), t = Math.atan2(b.y - a.y, b.x - a.x);
+    return [-.22, .22].every(o => { const x = a.x - Math.sin(t) * o, y = a.y + Math.cos(t) * o; return !this.solid(x, y) && this.ray(x, y, t, d) >= d - 1e-6; });
+  }
+  follow(dt) {
+    const p = this.p, q = this.q, gap = p.blanket ? .12 : .7, last = this.trail[this.trail.length - 1] || q;
+    if (Math.hypot(p.x - last.x, p.y - last.y) > .1) this.trail.push({ x: p.x, y: p.y });
+    if (this.clear(q, p)) this.trail = [];
+    const d = Math.hypot(p.x - q.x, p.y - q.y);
+    q.moving = d > gap + .01;
+    if (!q.moving) return;
+    let left = Math.min(4.4 * dt, this.trail.length ? 9 : d - gap);
+    while (left > 1e-6) {
+      const t = this.trail[0] || p, e = Math.hypot(t.x - q.x, t.y - q.y);
+      if (e < 1e-6) { if (!this.trail.length) break; this.trail.shift(); continue; }
+      const m = Math.min(left, e); q.a = Math.atan2(t.y - q.y, t.x - q.x);
+      q.x += (t.x - q.x) / e * m; q.y += (t.y - q.y) / e * m; left -= m;
+      if (m === e) { if (!this.trail.length) break; this.trail.shift(); }
+    }
+  }
   updateGuard(g, dt) {
-    const p = this.p, hidden = p.blanket && !p.moving;
+    // 2人のうち、見えているほう(両方なら近いほう)をねらう
+    const all = [this.p, this.q].sort((a, b) => Math.hypot(a.x - g.x, a.y - g.y) - Math.hypot(b.x - g.x, b.y - g.y));
+    const lead = this.p, hidden = lead.blanket && !lead.moving;
     // かぶる瞬間を見ていた追跡中のもやは、だまされない
     const fooled = hidden && !(g.state === 'chase' && g.sees);
-    g.sees = !fooled && this.inView(g, p.x, p.y, g.state === 'chase' ? RANGE * 1.5 : p.blanket ? RANGE * .5 : RANGE);
+    const range = g.state === 'chase' ? RANGE * 1.5 : lead.blanket ? RANGE * .5 : RANGE;
+    const seen = fooled ? null : all.find(o => this.inView(g, o.x, o.y, range)), p = seen || all[0];
+    g.sees = !!seen;
     const d = Math.hypot(p.x - g.x, p.y - g.y);
-    if (d < .55) { this.result = 'caught'; this.events.push('caught'); return; }
+    if (Math.hypot(all[0].x - g.x, all[0].y - g.y) < .55) { this.result = 'caught'; this.events.push('caught'); return; }
     if (g.state === 'chase') {
       if (g.sees) { g.lost = 2.5; g.target = { x: p.x, y: p.y }; }
       else if ((g.lost -= dt) <= 0) { g.state = 'search'; g.lost = 3; g.wait = 0; g.meter = .3; return; }
@@ -195,6 +222,7 @@ class Sim {
         if (creaky) this.noise(p.x, p.y, 3.6); else if (p.run) this.noise(p.x, p.y, 3);
       }
     }
+    this.follow(dt);
     for (const g of this.guards) { this.updateGuard(g, dt); if (this.result) return; }
     for (const r of this.rings) r.t += dt;
     this.rings = this.rings.filter(r => r.t < .7);

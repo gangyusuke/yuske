@@ -39,7 +39,8 @@ const shape = (c, f, w = .035) => { g.beginPath(); f(); g.closePath(); g.lineJoi
 const line = (w, ...p) => { g.strokeStyle = INK; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); p.length > 4 ? g.quadraticCurveTo(p[2], p[3], p[4], p[5]) : g.lineTo(p[2], p[3]); g.stroke(); };
 // 頭。中心が(0,0)。eyes: open / sleep / wow
 function drawHead(who, { look = 0, back = false, eyes = 'open' } = {}) {
-  const [c, d] = COAT[who], k = look * .07, dog = who === 'dog';
+  const [c, d] = COAT[who], k = look * .1, dog = who === 'dog';
+  g.save(); if (back) g.scale(-1, 1); // 背面は左右が逆になる
   if (dog) {
     shape(c, () => { g.moveTo(.1, -.2); g.quadraticCurveTo(.2, -.47, .3, -.44); g.quadraticCurveTo(.37, -.36, .34, -.08); }); // 立ち耳
     shape(c, () => { g.moveTo(-.38, .02); g.bezierCurveTo(-.41, -.32, .41, -.32, .38, .02); g.bezierCurveTo(.37, .33, -.37, .33, -.38, .02); });
@@ -51,40 +52,41 @@ function drawHead(who, { look = 0, back = false, eyes = 'open' } = {}) {
     g.fillStyle = c; g.beginPath(); g.moveTo(-.33, -.4); g.lineTo(-.12, -.15); g.lineTo(-.34, -.06); g.moveTo(.33, -.4); g.lineTo(.12, -.15); g.lineTo(.34, -.06); g.fill();
   }
   g.save(); g.translate(.36, dog ? -.2 : -.24); g.rotate(dog ? .5 : -.1); // 値札
-  shape(dog ? '#f58a4b' : '#27b3c9', () => { g.moveTo(-.07, 0); g.lineTo(-.01, -.07); g.lineTo(.2, -.07); if (!dog) g.lineTo(.16, 0); g.lineTo(.2, .07); g.lineTo(-.01, .07); }, .025);
-  if (dog) { g.fillStyle = INK; g.font = '900 1px sans-serif'; g.textAlign = 'center'; g.save(); g.translate(.095, .043); g.scale(.105, .12); g.fillText('250', 0, 0); g.restore(); }
-  else for (const q of [.03, .08, .125]) line(.018, q, -.03, q, .03);
+  shape(dog ? '#f58a4b' : '#27b3c9', () => { g.moveTo(-.07, 0); g.lineTo(-.01, -.07); g.lineTo(.2, -.07); g.lineTo(.2, .07); g.lineTo(-.01, .07); }, .025);
+  if (!back) { g.fillStyle = INK; g.font = '900 1px sans-serif'; g.textAlign = 'center'; g.save(); g.translate(.095, .043); g.scale(.105, .12); g.fillText(dog ? '250' : '003', 0, 0); g.restore(); }
   g.restore();
-  if (back) return;
+  if (back) { g.restore(); return; }
   if (eyes === 'sleep') { line(.025, -.2 + k, .06, -.14 + k, .09, -.08 + k, .06); line(.025, .08 + k, .06, .14 + k, .09, .2 + k, .06); }
   else if (dog) { const r = eyes === 'wow' ? .046 : .038; ell(-.15 + k, .05, r, r * 1.1, INK); ell(.15 + k, .05, r, r * 1.1, INK); }
   else for (const m of [-1, 1]) { // 半目
     ell(m * .16 + k, .06, .075, eyes === 'wow' ? .05 : .034, '#18121b'); line(.032, m * .25 + k, .015, m * .06 + k, .045);
     line(.013, m * .3 + k, .12, m * .43 + k, .14); line(.013, m * .29 + k, .15, m * .41 + k, .2);
   }
+  if (!dog) ell(.2 + k, .125, .012, .012, INK); // 目の下のほくろ
   ell(k, .09, .017, .012, INK);
   if (dog) {
-    if (eyes === 'wow') ell(k, .165, .035, .045, '#e79a97');
+    if (eyes !== 'sleep') { ell(k, .17, .05, eyes === 'wow' ? .06 : .05, INK); ell(k, .18, .036, .036, '#e79a97'); }
     line(.02, -.09 + k, .125, -.045 + k, .165, k, .125); line(.02, k, .125, .045 + k, .165, .09 + k, .125);
   } else if (eyes !== 'sleep') line(.018, -.03 + k, .135, .03 + k, .135);
+  g.restore();
 }
-function drawHero(x, y, s, { who = hero, t = 0, moving = false, blanket = false, look = 0, back = false, scared = false } = {}) {
+function drawHero(x, y, s, { who = hero, t = 0, moving = false, blanket = false, look = 0, back = false, scared = false, img = who === hero ? skin : null } = {}) {
   const [c] = COAT[who], dog = who === 'dog';
   g.save(); g.translate(x, y); g.scale(s, s);
-  ell(0, 0, .34, .1, '#1b102466');
+  ell(0, 0, blanket ? .6 : .34, .1, '#1b102466');
   const hop = moving ? Math.abs(Math.sin(t * 9)) * .06 : 0, sq = moving ? 0 : Math.sin(t * 2.4) * .012, leg = moving ? Math.sin(t * 9) * .05 : 0;
   g.translate(0, -hop); g.scale(1 + sq, 1 - sq);
   if (blanket) { // 毛布。耳のかたちだけ出っぱる
-    shape('#aeb9c6', () => { g.moveTo(-.48, .02); g.quadraticCurveTo(-.42, -.3, -.3, -.42); if (dog) g.quadraticCurveTo(-.2, -.52, .05, -.5); else { g.lineTo(-.24, -.62); g.lineTo(-.06, -.5); g.lineTo(.08, -.5); } g.lineTo(.25, -.64); g.quadraticCurveTo(.4, -.3, .5, .01); g.quadraticCurveTo(.36, .07, .25, .02); g.quadraticCurveTo(.05, .09, -.12, .02); g.quadraticCurveTo(-.3, .08, -.48, .02); });
-    g.fillStyle = '#8794a6'; g.beginPath(); g.moveTo(.23, -.56); g.quadraticCurveTo(.36, -.3, .46, 0); g.quadraticCurveTo(.3, .03, .2, -.02); g.fill();
-    line(.02, -.22, -.03, -.24, -.18, -.14, -.3); line(.02, .05, -.01, .02, -.12, .06, -.2);
-    if (moving) { box(-.2 + look * .1, -.16, .4, .11, .055, INK); ell(-.08 + look * .12, -.105, .025, .03, '#fff'); ell(.08 + look * .12, -.105, .025, .03, '#fff'); }
+    shape('#aeb9c6', () => { g.moveTo(-.68, .02); g.quadraticCurveTo(-.62, -.3, -.56, -.4); g.lineTo(-.5, -.62); g.lineTo(-.34, -.5); g.lineTo(-.22, -.5); g.lineTo(-.06, -.62); g.quadraticCurveTo(0, -.42, .06, -.42); g.quadraticCurveTo(.16, -.55, .38, -.5); g.lineTo(.52, -.66); g.quadraticCurveTo(.6, -.3, .7, .01); g.quadraticCurveTo(.5, .08, .35, .02); g.quadraticCurveTo(.1, .09, -.12, .02); g.quadraticCurveTo(-.4, .08, -.68, .02); });
+    g.fillStyle = '#8794a6'; g.beginPath(); g.moveTo(.5, -.58); g.quadraticCurveTo(.56, -.3, .66, 0); g.quadraticCurveTo(.5, .03, .4, -.02); g.fill();
+    line(.02, .02, -.02, -.02, -.16, .02, -.32); line(.02, -.4, -.02, -.42, -.12, -.36, -.22);
+    if (moving) for (const e of [-.28, .28]) { box(e - .15, -.17, .3, .12, .06, INK); ell(e - .06 + look * .04, -.11, .025, .03, '#fff'); ell(e + .06 + look * .04, -.11, .025, .03, '#fff'); }
     g.restore(); return;
   }
-  if (skin) {
-    const r = skin.width / skin.height, h = r > 1 ? 1 / r : 1;
+  if (img) {
+    const r = img.width / img.height, h = r > 1 ? 1 / r : 1;
     if (look < -.2) g.scale(-1, 1);
-    g.rotate(moving ? Math.sin(t * 9) * .08 : 0); g.drawImage(skin, -h * r * .5, -h, h * r, h); g.restore(); return;
+    g.rotate(moving ? Math.sin(t * 9) * .08 : 0); g.drawImage(img, -h * r * .5, -h, h * r, h); g.restore(); return;
   }
   const wag = Math.sin(t * (moving ? 12 : 4)) * .03, m = look > .3 ? -1 : 1; // しっぽは進む向きの反対
   if (dog) shape(c, () => { g.moveTo(m * .08, -.12); g.quadraticCurveTo(m * .24, -.08, m * .36, -.26 + wag); g.quadraticCurveTo(m * .38, -.12, m * .32, -.09); g.quadraticCurveTo(m * .22, .01, m * .08, -.05); });
@@ -119,12 +121,15 @@ function drawMist(x, y, s, t, a, state = 'patrol', seed = 0) {
   g.restore();
 }
 
-function drawBed(x, y, s, t) { // ふとん
+function drawBed(x, y, s, asleep) { // 2人用のふとん
   g.save(); g.translate(x, y); g.scale(s, s);
   const gl = g.createRadialGradient(0, 0, .1, 0, 0, 1.7); gl.addColorStop(0, '#ffd9a0aa'); gl.addColorStop(1, '#ffd9a000'); g.fillStyle = gl; g.fillRect(-1.7, -1.7, 3.4, 3.4);
-  box(-.42, -.47, .84, .98, .12, '#d9c3b0'); box(-.42, -.5, .84, .96, .12, '#fff8ea'); box(-.32, -.46, .64, .26, .1, '#b8d0e4');
-  g.save(); g.translate(0, -.3); g.scale(.72, .72); drawHead(hero === 'dog' ? 'cat' : 'dog', { eyes: 'sleep' }); g.restore(); // 相方が先に寝ている
-  box(-.45, -.12, .9, .6, .12, '#ff9e7d'); box(-.45, -.12, .9, .14, .07, '#ffd2ba'); g.restore();
+  box(-.68, -.47, 1.36, .98, .12, '#d9c3b0'); box(-.68, -.5, 1.36, .96, .12, '#fff8ea');
+  for (const [who, q] of [['dog', -.33], ['cat', .33]]) {
+    box(q - .28, -.44, .56, .26, .1, '#b8d0e4');
+    if (asleep) { g.save(); g.translate(q, -.3); g.scale(.78, .78); drawHead(who, { eyes: 'sleep' }); g.restore(); }
+  }
+  box(-.71, -.12, 1.42, .6, .12, '#ff9e7d'); box(-.71, -.12, 1.42, .14, .07, '#ffd2ba'); g.restore();
 }
 function drawPillow(x, y, s, t) { g.save(); g.translate(x, y - s * (.1 + Math.sin(t * 3) * .05)); g.rotate(-.2); box(-s * .28, -s * .18, s * .56, s * .36, s * .13, '#b8d0e4'); box(-s * .22, -s * .14, s * .3, s * .09, s * .04, '#e9f3fa'); g.restore(); }
 
@@ -161,7 +166,7 @@ function drawGame() {
   g.fillStyle = '#2a1b33'; g.fillRect(0, 0, W, H);
   s.map.forEach((r, y) => { if (Y(y) > H || Y(y) < -T) return; [...r].forEach((c, x) => { if (c !== 'o') tile(c, x, y, Math.floor(X(x)), Math.floor(Y(y))); else tile('.', x, y, Math.floor(X(x)), Math.floor(Y(y))); }); });
   const v = g.createRadialGradient(X(p.x), Y(p.y), T * 3, X(p.x), Y(p.y), T * 10); v.addColorStop(0, '#2a1b3300'); v.addColorStop(1, '#2a1b33b0'); g.fillStyle = v; g.fillRect(0, 0, W, H);
-  drawBed(X(s.goal.x), Y(s.goal.y), T, clock);
+  drawBed(X(s.goal.x), Y(s.goal.y), T * 1.1, s.result === 'clear');
   if (!s.pillow && s.pillowAt) drawPillow(X(s.pillowAt.x), Y(s.pillowAt.y), T, clock);
   for (const m of s.guards) { // 視界
     const range = m.state === 'chase' ? RANGE * 1.5 : RANGE;
@@ -174,7 +179,8 @@ function drawGame() {
   // 奥から順に
   const list = [];
   s.map.forEach((r, y) => [...r].forEach((c, x) => c === 'o' && list.push([y + .9, () => tile('o', x, y, Math.floor(X(x)), Math.floor(Y(y)))])));
-  list.push([p.y + .3, () => drawHero(X(p.x), Y(p.y + .3), T * 1.25, { t: clock, moving: p.moving, blanket: p.blanket, look: Math.cos(p.a), back: Math.sin(p.a) < -.8 && p.moving, scared: s.guards.some(m => m.state === 'chase') })]);
+  const scared = s.guards.some(m => m.state === 'chase'), mate = hero === 'dog' ? 'cat' : 'dog', tucked = p.blanket && Math.hypot(p.x - s.q.x, p.y - s.q.y) < .3;
+  if (s.result !== 'clear') for (const [o, who] of tucked ? [[p, hero]] : [[p, hero], [s.q, mate]]) list.push([o.y + .3, () => drawHero(X(o.x), Y(o.y + .3), T * 1.2, { who, t: clock + (o === p ? 0 : .17), moving: o.moving, blanket: tucked, look: Math.cos(o.a), back: Math.sin(o.a) < -.8 && o.moving, scared })]);
   s.guards.forEach((m, i) => list.push([m.y + .3, () => drawMist(X(m.x), Y(m.y + .3), T * 1.25, clock, m.a, m.state, i * 2)]));
   list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
   for (const m of s.guards) {
@@ -193,9 +199,9 @@ function drawTitle() { // 表紙の絵
   box(wx - win * 1.5, fl * .08 + 5, win * .9, win * .8 - 10, 2, '#a98bb8'); ell(wx - win * 1.02, fl * .08 + win * .35, win * .2, win * .2, '#fff1d8'); g.fillStyle = '#3d2849'; g.fillRect(wx - win * 1.07, fl * .08, 4, win * .8);
   const f = g.createLinearGradient(0, fl, 0, H); f.addColorStop(0, '#5c4266'); f.addColorStop(.35, '#2a1b33'); g.fillStyle = f; g.fillRect(0, fl, W, H - fl);
   g.fillStyle = '#3d2849'; g.fillRect(0, fl - 5, W, 8);
-  drawMist(mx + u * .45, fl + u * .1, u * 1.35, q, 2.4, 'patrol', 1);
-  const o = hero === 'dog' ? 'cat' : 'dog', keep = skin; skin = null; drawHero(mx - u * .72, fl + u * .1, u * .62, { who: o, t: q + 1, look: .5 }); skin = keep;
-  drawHero(mx - u * .24, fl + u * .24, u * .78, { t: q, look: -.3, scared: true });
+  drawMist(mx + u * .5, fl + u * .1, u * 1.35, q, 2.4, 'patrol', 1);
+  drawHero(mx - u * .7, fl + u * .22, u * .7, { who: hero === 'dog' ? 'cat' : 'dog', t: q + 1, look: .4 });
+  drawHero(mx - u * .1, fl + u * .24, u * .7, { t: q, look: -.3 });
 }
 
 // ---- 進行 ----
@@ -214,7 +220,7 @@ function play(i) {
 function finish() {
   mode = 'end'; const ok = sim.result === 'clear', last = stage === LEVELS.length - 1, t = sim.time;
   if (ok) { if (!best[stage] || t < best[stage]) best[stage] = t; store.set('best', best); }
-  $('endT').textContent = ok ? (last ? 'おやすみなさい' : 'ステージクリア') : 'つかまった';
+  $('endT').textContent = ok ? (last ? 'ふたりでおやすみ' : 'ステージクリア') : 'つかまった';
   $('endP').textContent = ok ? `${t.toFixed(1)}秒 / 見つかった回数 ${sim.alerts} / まくら ${sim.pillow ? 'ひろった' : 'なし'}` : 'もやは音にも寄ってくる。毛布で止まってやりすごそう。';
   $('again').textContent = ok ? (last ? 'もう一度' : 'つぎへ') : 'やりなおす'; $('again').dataset.i = ok && !last ? stage + 1 : stage; show(); $('hint').style.opacity = 0; $('again').focus({ preventScroll: true });
 }
