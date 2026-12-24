@@ -1,11 +1,11 @@
-// 描画・操作・音。キャラの見た目は drawHero() だけを直せば変わる。
+// 描画・操作・音。主人公の見た目は drawHead() と drawHero()。
 {
 const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nedoko-' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('nedoko-' + k, JSON.stringify(v)); } catch {} } };
 let best = store.get('best', {}), muted = store.get('muted', false), stage = 0, sim = null, mode = 'title';
-let W = 0, H = 0, T = 40, clock = 0, endT = 0, skin = null;
+let W = 0, H = 0, T = 40, clock = 0, endT = 0, skin = null, hero = store.get('hero', 'dog') === 'cat' ? 'cat' : 'dog';
 const keys = new Set(), stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 };
 let dash = false;
 
@@ -33,18 +33,52 @@ const wake = () => { try { ac ||= new (window.AudioContext || window.webkitAudio
 const ell = (x, y, rx, ry, c, rot = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill(); };
 const box = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
 
-// 主人公。(0,0)が足元、s が身長。【仮キャラ】
-function drawHero(x, y, s, { t = 0, moving = false, blanket = false, look = 0, scared = false } = {}) {
+// 主人公の2匹。(0,0)が足元、s が身長。
+const INK = '#221a26', COAT = { dog: ['#f6f3ea', '#d9d2cd'], cat: ['#56555b', '#3f3e45'] };
+const shape = (c, f, w = .035) => { g.beginPath(); f(); g.closePath(); g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = w; g.stroke(); g.fillStyle = c; g.fill(); };
+const line = (w, ...p) => { g.strokeStyle = INK; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); p.length > 4 ? g.quadraticCurveTo(p[2], p[3], p[4], p[5]) : g.lineTo(p[2], p[3]); g.stroke(); };
+// 頭。中心が(0,0)。eyes: open / sleep / wow
+function drawHead(who, { look = 0, back = false, eyes = 'open' } = {}) {
+  const [c, d] = COAT[who], k = look * .07, dog = who === 'dog';
+  if (dog) {
+    shape(c, () => { g.moveTo(.1, -.2); g.quadraticCurveTo(.2, -.47, .3, -.44); g.quadraticCurveTo(.37, -.36, .34, -.08); }); // 立ち耳
+    shape(c, () => { g.moveTo(-.38, .02); g.bezierCurveTo(-.41, -.32, .41, -.32, .38, .02); g.bezierCurveTo(.37, .33, -.37, .33, -.38, .02); });
+    shape(c, () => { g.moveTo(-.18, -.25); g.bezierCurveTo(-.4, -.34, -.46, -.12, -.43, -.02); g.bezierCurveTo(-.36, .03, -.27, -.1, -.18, -.25); }); // 垂れ耳
+    line(.025, -.07, -.23, -.03, -.3, .01, -.31); line(.025, .01, -.31, .02, -.25, .05, -.22); line(.02, -.02, -.22, -.01, -.26, .01, -.27);
+  } else {
+    for (const m of [-1, 1]) shape(c, () => { g.moveTo(m * .37, -.02); g.quadraticCurveTo(m * .4, -.34, m * .33, -.46); g.quadraticCurveTo(m * .18, -.36, m * .06, -.2); });
+    shape(c, () => { g.moveTo(-.38, .02); g.bezierCurveTo(-.4, -.3, .4, -.3, .38, .02); g.bezierCurveTo(.37, .31, -.37, .31, -.38, .02); });
+    g.fillStyle = c; g.beginPath(); g.moveTo(-.33, -.4); g.lineTo(-.12, -.15); g.lineTo(-.34, -.06); g.moveTo(.33, -.4); g.lineTo(.12, -.15); g.lineTo(.34, -.06); g.fill();
+  }
+  g.save(); g.translate(.36, dog ? -.2 : -.24); g.rotate(dog ? .5 : -.1); // 値札
+  shape(dog ? '#f58a4b' : '#27b3c9', () => { g.moveTo(-.07, 0); g.lineTo(-.01, -.07); g.lineTo(.2, -.07); if (!dog) g.lineTo(.16, 0); g.lineTo(.2, .07); g.lineTo(-.01, .07); }, .025);
+  if (dog) { g.fillStyle = INK; g.font = '900 1px sans-serif'; g.textAlign = 'center'; g.save(); g.translate(.095, .043); g.scale(.105, .12); g.fillText('250', 0, 0); g.restore(); }
+  else for (const q of [.03, .08, .125]) line(.018, q, -.03, q, .03);
+  g.restore();
+  if (back) return;
+  if (eyes === 'sleep') { line(.025, -.2 + k, .06, -.14 + k, .09, -.08 + k, .06); line(.025, .08 + k, .06, .14 + k, .09, .2 + k, .06); }
+  else if (dog) { const r = eyes === 'wow' ? .046 : .038; ell(-.15 + k, .05, r, r * 1.1, INK); ell(.15 + k, .05, r, r * 1.1, INK); }
+  else for (const m of [-1, 1]) { // 半目
+    ell(m * .16 + k, .06, .075, eyes === 'wow' ? .05 : .034, '#18121b'); line(.032, m * .25 + k, .015, m * .06 + k, .045);
+    line(.013, m * .3 + k, .12, m * .43 + k, .14); line(.013, m * .29 + k, .15, m * .41 + k, .2);
+  }
+  ell(k, .09, .017, .012, INK);
+  if (dog) {
+    if (eyes === 'wow') ell(k, .165, .035, .045, '#e79a97');
+    line(.02, -.09 + k, .125, -.045 + k, .165, k, .125); line(.02, k, .125, .045 + k, .165, .09 + k, .125);
+  } else if (eyes !== 'sleep') line(.018, -.03 + k, .135, .03 + k, .135);
+}
+function drawHero(x, y, s, { who = hero, t = 0, moving = false, blanket = false, look = 0, back = false, scared = false } = {}) {
+  const [c] = COAT[who], dog = who === 'dog';
   g.save(); g.translate(x, y); g.scale(s, s);
-  ell(0, 0, .36, .11, '#1b102466');
-  const hop = moving ? Math.abs(Math.sin(t * 9)) * .07 : 0, sq = moving ? 0 : Math.sin(t * 2.4) * .015;
+  ell(0, 0, .34, .1, '#1b102466');
+  const hop = moving ? Math.abs(Math.sin(t * 9)) * .06 : 0, sq = moving ? 0 : Math.sin(t * 2.4) * .012, leg = moving ? Math.sin(t * 9) * .05 : 0;
   g.translate(0, -hop); g.scale(1 + sq, 1 - sq);
-  if (blanket) {
-    g.fillStyle = '#e98468'; g.beginPath(); g.moveTo(-.46, 0); g.bezierCurveTo(-.5, -.75, .5, -.75, .46, 0); g.quadraticCurveTo(0, .1, -.46, 0); g.fill();
-    g.save(); g.clip(); g.fillStyle = '#c9614f'; g.fillRect(.17, -1, .4, 1.2);
-    for (const [a, b] of [[-.25, -.2], [0, -.42], [.06, -.12], [.3, -.28]]) ell(a, b, .045, .045, '#fff1d8');
-    g.restore();
-    if (moving) { ell(-.08 + look * .06, -.09, .11, .06, '#3b2540'); ell(-.12 + look * .06, -.09, .02, .025, '#fff'); ell(-.04 + look * .06, -.09, .02, .025, '#fff'); }
+  if (blanket) { // 毛布。耳のかたちだけ出っぱる
+    shape('#aeb9c6', () => { g.moveTo(-.48, .02); g.quadraticCurveTo(-.42, -.3, -.3, -.42); if (dog) g.quadraticCurveTo(-.2, -.52, .05, -.5); else { g.lineTo(-.24, -.62); g.lineTo(-.06, -.5); g.lineTo(.08, -.5); } g.lineTo(.25, -.64); g.quadraticCurveTo(.4, -.3, .5, .01); g.quadraticCurveTo(.36, .07, .25, .02); g.quadraticCurveTo(.05, .09, -.12, .02); g.quadraticCurveTo(-.3, .08, -.48, .02); });
+    g.fillStyle = '#8794a6'; g.beginPath(); g.moveTo(.23, -.56); g.quadraticCurveTo(.36, -.3, .46, 0); g.quadraticCurveTo(.3, .03, .2, -.02); g.fill();
+    line(.02, -.22, -.03, -.24, -.18, -.14, -.3); line(.02, .05, -.01, .02, -.12, .06, -.2);
+    if (moving) { box(-.2 + look * .1, -.16, .4, .11, .055, INK); ell(-.08 + look * .12, -.105, .025, .03, '#fff'); ell(.08 + look * .12, -.105, .025, .03, '#fff'); }
     g.restore(); return;
   }
   if (skin) {
@@ -52,15 +86,14 @@ function drawHero(x, y, s, { t = 0, moving = false, blanket = false, look = 0, s
     if (look < -.2) g.scale(-1, 1);
     g.rotate(moving ? Math.sin(t * 9) * .08 : 0); g.drawImage(skin, -h * r * .5, -h, h * r, h); g.restore(); return;
   }
-  ell(-.15, -.03, .1, .06, '#e3c6a4'); ell(.15, -.03, .1, .06, '#e3c6a4');
-  g.fillStyle = '#fff1d8'; g.beginPath(); g.moveTo(-.34, -.18); g.bezierCurveTo(-.36, -.85, .36, -.85, .34, -.18); g.bezierCurveTo(.32, .03, -.32, .03, -.34, -.18); g.fill();
-  g.save(); g.clip(); ell(.42, -.25, .2, .5, '#ecd2b2'); g.restore();
-  const k = look * .08;
-  ell(-.12 + k, -.36, .032, .05, '#3b2540'); ell(.12 + k, -.36, .032, .05, '#3b2540');
-  ell(-.2 + k, -.27, .05, .03, '#ffb49c'); ell(.2 + k, -.27, .05, .03, '#ffb49c');
-  scared ? ell(k, -.25, .035, .045, '#3b2540') : ell(k, -.27, .03, .015, '#3b2540');
-  g.fillStyle = '#7fa3c7'; g.beginPath(); g.moveTo(-.3, -.52); g.quadraticCurveTo(-.12, -1.02, .32, -.9); g.quadraticCurveTo(.24, -.8, .3, -.52); g.fill();
-  box(-.33, -.58, .66, .11, .055, '#fff'); ell(.35, -.87, .075, .075, '#fff');
+  const wag = Math.sin(t * (moving ? 12 : 4)) * .03, m = look > .3 ? -1 : 1; // しっぽは進む向きの反対
+  if (dog) shape(c, () => { g.moveTo(m * .08, -.12); g.quadraticCurveTo(m * .24, -.08, m * .36, -.26 + wag); g.quadraticCurveTo(m * .38, -.12, m * .32, -.09); g.quadraticCurveTo(m * .22, .01, m * .08, -.05); });
+  else { g.lineCap = 'round'; for (const [w, q] of [[.1, INK], [.065, c]]) { g.strokeStyle = q; g.lineWidth = w; g.beginPath(); g.moveTo(m * .08, -.09); g.bezierCurveTo(m * .24, -.02, m * .3, -.06, m * .33, -.2 + wag); g.stroke(); } }
+  for (const [q, d] of [[-.08, leg], [.08, -leg]]) shape(c, () => g.ellipse(q, -.05 - Math.max(0, d), .065, .06, 0, 0, 7));
+  shape(c, () => { g.moveTo(-.12, -.32); g.quadraticCurveTo(-.2, -.06, -.1, -.05); g.lineTo(.1, -.05); g.quadraticCurveTo(.2, -.06, .12, -.32); });
+  for (const q of [-1, 1]) shape(c, () => g.ellipse(q * .14 + (scared ? -q * .05 : 0), -.2 + q * leg * .6, .05, .085, q * (scared ? .5 : -.35), 0, 7), .028);
+  g.translate(0, -.53); g.rotate(moving ? Math.sin(t * 9) * .04 : 0); g.scale(.95, .95);
+  drawHead(who, { look, back, eyes: scared ? 'wow' : 'open' });
   g.restore();
 }
 
@@ -89,7 +122,8 @@ function drawMist(x, y, s, t, a, state = 'patrol', seed = 0) {
 function drawBed(x, y, s, t) { // ふとん
   g.save(); g.translate(x, y); g.scale(s, s);
   const gl = g.createRadialGradient(0, 0, .1, 0, 0, 1.7); gl.addColorStop(0, '#ffd9a0aa'); gl.addColorStop(1, '#ffd9a000'); g.fillStyle = gl; g.fillRect(-1.7, -1.7, 3.4, 3.4);
-  box(-.42, -.47, .84, .98, .12, '#d9c3b0'); box(-.42, -.5, .84, .96, .12, '#fff8ea'); box(-.24, -.44, .48, .24, .1, '#b8d0e4');
+  box(-.42, -.47, .84, .98, .12, '#d9c3b0'); box(-.42, -.5, .84, .96, .12, '#fff8ea'); box(-.32, -.46, .64, .26, .1, '#b8d0e4');
+  g.save(); g.translate(0, -.3); g.scale(.72, .72); drawHead(hero === 'dog' ? 'cat' : 'dog', { eyes: 'sleep' }); g.restore(); // 相方が先に寝ている
   box(-.45, -.12, .9, .6, .12, '#ff9e7d'); box(-.45, -.12, .9, .14, .07, '#ffd2ba'); g.restore();
 }
 function drawPillow(x, y, s, t) { g.save(); g.translate(x, y - s * (.1 + Math.sin(t * 3) * .05)); g.rotate(-.2); box(-s * .28, -s * .18, s * .56, s * .36, s * .13, '#b8d0e4'); box(-s * .22, -s * .14, s * .3, s * .09, s * .04, '#e9f3fa'); g.restore(); }
@@ -140,7 +174,7 @@ function drawGame() {
   // 奥から順に
   const list = [];
   s.map.forEach((r, y) => [...r].forEach((c, x) => c === 'o' && list.push([y + .9, () => tile('o', x, y, Math.floor(X(x)), Math.floor(Y(y)))])));
-  list.push([p.y + .3, () => drawHero(X(p.x), Y(p.y + .3), T * 1.05, { t: clock, moving: p.moving, blanket: p.blanket, look: Math.cos(p.a), scared: s.guards.some(m => m.state === 'chase') })]);
+  list.push([p.y + .3, () => drawHero(X(p.x), Y(p.y + .3), T * 1.25, { t: clock, moving: p.moving, blanket: p.blanket, look: Math.cos(p.a), back: Math.sin(p.a) < -.8 && p.moving, scared: s.guards.some(m => m.state === 'chase') })]);
   s.guards.forEach((m, i) => list.push([m.y + .3, () => drawMist(X(m.x), Y(m.y + .3), T * 1.25, clock, m.a, m.state, i * 2)]));
   list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
   for (const m of s.guards) {
@@ -159,8 +193,9 @@ function drawTitle() { // 表紙の絵
   box(wx - win * 1.5, fl * .08 + 5, win * .9, win * .8 - 10, 2, '#a98bb8'); ell(wx - win * 1.02, fl * .08 + win * .35, win * .2, win * .2, '#fff1d8'); g.fillStyle = '#3d2849'; g.fillRect(wx - win * 1.07, fl * .08, 4, win * .8);
   const f = g.createLinearGradient(0, fl, 0, H); f.addColorStop(0, '#5c4266'); f.addColorStop(.35, '#2a1b33'); g.fillStyle = f; g.fillRect(0, fl, W, H - fl);
   g.fillStyle = '#3d2849'; g.fillRect(0, fl - 5, W, 8);
-  drawMist(mx + u * .35, fl + u * .12, u * 1.35, q, 2.4, 'patrol', 1);
-  drawHero(mx - u * .42, fl + u * .2, u * .7, { t: q, look: -.6, scared: true });
+  drawMist(mx + u * .45, fl + u * .1, u * 1.35, q, 2.4, 'patrol', 1);
+  const o = hero === 'dog' ? 'cat' : 'dog', keep = skin; skin = null; drawHero(mx - u * .72, fl + u * .1, u * .62, { who: o, t: q + 1, look: .5 }); skin = keep;
+  drawHero(mx - u * .24, fl + u * .24, u * .78, { t: q, look: -.3, scared: true });
 }
 
 // ---- 進行 ----
@@ -170,6 +205,7 @@ function show() {
   $('stages').innerHTML = LEVELS.map((l, i) => `<button class="quiet" data-i="${i}" aria-label="ステージ${i + 1} ${l.name}" ${i > open ? 'disabled' : ''}>${i + 1}<small>${best[i] ? best[i].toFixed(1) + '秒' : i > open ? '鍵' : '未'}</small></button>`).join('');
   $('start').textContent = open && open < LEVELS.length ? `ステージ${open + 1}から` : 'はじめる'; $('start').dataset.i = open % LEVELS.length;
   $('mute').textContent = muted ? '音 切' : '音 入'; $('unskin').hidden = !skin;
+  for (const w of ['dog', 'cat']) { $(w).setAttribute('aria-pressed', !skin && hero === w); $(w).classList.toggle('quiet', !!skin || hero !== w); }
 }
 function play(i) {
   wake(); stage = i; sim = new Sim(i); mode = 'play'; stick.id = null; stick.x = stick.y = 0; dash = false; keys.clear();
@@ -250,6 +286,7 @@ function cutout(img) {
   x.putImageData(im, 0, 0); const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(c, -x0, -y0); return o.toDataURL('image/png');
 }
 $('skin').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => { const i = new Image(); i.onload = () => { const s = cutout(i); store.set('skin', s); loadSkin(s); }; i.src = r.result; }; r.readAsDataURL(f); };
+for (const w of ['dog', 'cat']) $(w).onclick = () => { hero = w; skin = null; store.set('hero', w); store.set('skin', null); show(); };
 $('unskin').onclick = () => { skin = null; store.set('skin', null); show(); };
 const saved = store.get('skin', null); if (saved) loadSkin(saved);
 fit(); show(); requestAnimationFrame(frame);
