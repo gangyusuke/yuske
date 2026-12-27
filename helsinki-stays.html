@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ヘルシンキの宿 くらべる</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0c1b33;--mute:#5b6b82;--line:#dfe6ef;--bg:#f7fafd;--card:#fff;--aur:#2fbf8f;--aurD:#14805d;--lamp:#f2b25c;--lampD:#a86512;--pink:#e0567c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "LINE Seed JP",system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{background:linear-gradient(180deg,#0c1b33,#1a3358);color:#fff;padding:36px 0 30px}
+header h1{margin:0;font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1.25}
+header p{margin:10px 0 0;color:#d6e0ee;font-size:15px}
+.dates{display:inline-flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.dates span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px;font-size:14px}
+h2{font-weight:800;font-size:clamp(22px,3vw,28px);margin:36px 0 6px}
+.note{color:var(--mute);font-size:14px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.card.base{border-color:var(--lamp);box-shadow:0 0 0 2px color-mix(in srgb,var(--lamp) 25%,transparent)}
+.tag{font-size:12px;font-weight:700;color:var(--lampD)}
+.tag.apt{color:var(--aurD)}
+.card h3{margin:0;font-size:18px;line-height:1.35}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.meta span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--mute)}
+.meta .good{border-color:var(--aur);color:var(--aurD);font-weight:700}
+.card p{margin:0;font-size:14px;color:var(--mute)}
+.open{margin-top:auto;display:block;text-align:center;background:#003b95;color:#fff;text-decoration:none;font-weight:700;border-radius:10px;padding:12px;min-height:44px}
+.open:hover{background:#00296b}
+label.price{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+label.price input[type=number]{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+label.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);min-height:32px}
+label.chk input{width:18px;height:18px;accent-color:var(--aurD)}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:500;background:#f1f5fa}
+td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.best td{background:color-mix(in srgb,var(--aur) 12%,#fff)}
+td:first-child{min-width:11em}
+tr.best td:first-child::after{content:"いちばん安い";display:table;margin-top:4px;font-size:12px;font-weight:700;color:#fff;background:var(--aurD);border-radius:999px;padding:1px 8px}
+.empty{color:var(--mute);font-size:14px;padding:14px;background:#fff;border:1px dashed var(--line);border-radius:12px}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.box ul{margin:6px 0 0;padding-left:1.2em}
+.box li{margin:2px 0}
+footer{color:var(--mute);font-size:13px;padding:30px 0 40px}
+@media (max-width:560px){th.c,td.c{display:none}td:first-child{min-width:6.5em}th,td{padding:8px 6px;font-size:13px}}
+.search{display:inline-block;margin-top:6px;color:#003b95;font-weight:700}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>ヘルシンキの宿 くらべる</h1>
+  <p>ボタンを押すと、日付と人数を入れた状態でBooking.comが開きます。出てきた合計金額を、各カードの欄に入れてください。朝食代まで入れて、どこがいちばん安いかを下の表で比べます。</p>
+  <div class="dates"><span>2027年2月16日（火）→ 19日（金）</span><span>3泊</span><span>大人2人・1部屋</span></div>
+</div></header>
+
+<main class="wrap">
+  <h2>候補</h2>
+  <p class="note">Hotel Arthurが比べる基準（今の候補・朝食込み）。ほかは部屋にキッチンがあるところです。「アパートホテル」は運営会社がまとめて管理していて、多くはネットでチェックイン。「アパート」は個人のホストとやりとりします。名前で検索するボタンは、検索結果のいちばん上を開いてください。入れた金額はこのブラウザに保存されます。</p>
+  <div class="grid" id="cards"></div>
+
+  <h2>ヘルシンキでの3日間に合う場所</h2>
+  <div class="box"><ul>
+    <li><b>2/16</b>：空港から電車で中央駅に22時すぎに着く → <b>駅から歩いてすぐ</b>だと楽（Arthurは約350m）</li>
+    <li><b>2/17</b>：Löyly（サウナ）は街の南西の海沿い。<b>Kamppi側</b>だと近い</li>
+    <li><b>2/18</b>：タリン行きのフェリーは港から朝早く出る。乗り場は予約したフェリー会社で確認</li>
+    <li><b>2/19</b>：チェックアウトしてからマリメッコと空港へ。<b>荷物を預けられるか</b>が大事（アパートなら中央駅のコインロッカーを使う手も）</li>
+  </ul></div>
+
+  <h2>朝食代まで入れた比較（2人・3泊）</h2>
+  <p class="note">宿代に、朝食3回ぶんを足した合計です。夕食は Löyly、タリン、最後のディナーで外食なので、どこに泊まっても同じとして入れていません。1ユーロ＝170円。</p>
+  <div id="result"></div>
+
+  <h2>朝食代の目安（2人・3回）</h2>
+  <div class="box">
+    <ul>
+      <li><b>ホテル（朝食込み）</b>：€0。宿代に入っている</li>
+      <li><b>ホテル（朝食なし）</b>：約€120（約¥20,400）。カフェで1回€40くらい</li>
+      <li><b>キッチン付き（自炊）</b>：約€45（約¥7,650）。スーパーで買ったパンやヨーグルト</li>
+    </ul>
+  </div>
+
+  <h2>予約の前に確認すること</h2>
+  <div class="box">
+    <ul>
+      <li><b>2/16の到着</b>：22時すぎになる。夜遅くでもチェックインできるか（ネットでのチェックインなら暗証番号が届くか）</li>
+      <li><b>2/19の荷物</b>：チェックアウト後に預けられるか</li>
+      <li><b>合計金額</b>：清掃料と税金が入っているか（「税・手数料込」の金額）</li>
+      <li><b>キャンセル</b>：返金できるか、日程変更できるか</li>
+      <li><b>ベッド</b>：大きいベッド1つか、シングル2つか</li>
+    </ul>
+  </div>
+
+  <h2>ほかも探すなら</h2>
+  <div class="box">
+    <p class="note" style="margin:0">Booking.comで「キッチン」「中心部から1km以内」「クチコミスコア 8+」で絞り込んで、料金の安い順に並べると見つけやすいです。</p>
+    <a class="search" id="searchAll" target="_blank" rel="noopener">ヘルシンキのアパートを同じ日付で探す →</a>
+  </div>
+</main>
+<footer><div class="wrap">評価の数字は予約サイトの過去の表示です。最新の評価と値段は、予約画面で確かめてください。</div></footer>
+
+<script>
+const Q="checkin=2027-02-16&checkout=2027-02-19&group_adults=2&group_children=0&no_rooms=1";
+const bk=s=>`https://www.booking.com/hotel/fi/${s}.ja.html?${Q}`;
+const bs=n=>`https://www.booking.com/searchresults.ja.html?ss=${encodeURIComponent(n)}&${Q}`;
+document.getElementById("searchAll").href=`https://www.booking.com/apartments/city/fi/helsinki.ja.html?${Q}`;
+const FOOD={hotel:120,hotelBf:0,apt:45},EUR=170,KEY="helsinki-stays",BASE="arthur";
+const H=[
+ {id:"arthur",kind:"hotel",bfDefault:1,name:"Hotel Arthur",slug:"arthur",meta:[["評価 8.4〜8.9","good"],["中央駅から約350m","good"],["朝食がおいしいと評判","good"],["フロントあり・荷物を預けられる","good"],["キッチンなし",""]],desc:"今の候補で、比べる基準。夜遅く着いても駅からすぐ。最終日も荷物を預けて出かけられる。",base:1},
+ {id:"forenomK",kind:"aph",name:"Forenom Aparthotel Helsinki Kamppi",slug:"forenom-pop-up",meta:[["評価 7.6（約3,000件）",""],["Kamppi・中心に近い","good"],["キッチン付きの部屋あり",""],["ネットでチェックイン",""]],desc:"キッチン付きの部屋（Kitchenette）を選ぶこと。フロントは無いという情報が多いので、荷物は要確認。"},
+ {id:"noliK",kind:"aph",name:"Noli Katajanokka",search:"Noli Katajanokka Helsinki",meta:[["評価 8.8〜9.1","good"],["中心から約1.1km",""],["しっかりしたキッチン（食洗機・オーブン）","good"]],desc:"港の近くの落ち着いたエリア。おしゃれで新しめ。駅からはトラムで数分。"},
+ {id:"noliK2",kind:"aph",name:"Noli Katajanokka II",search:"Noli Katajanokka II Helsinki",meta:[["評価 8.9（115件）","good"],["中心から約1km",""],["キッチン付き",""]],desc:"上と同じ系列の別の建物。片方が満室ならこちら。"},
+ {id:"mansku",kind:"aph",name:"Forenom Serviced Apartments Helsinki Mansku",search:"Forenom Serviced Apartments Helsinki Mansku",meta:[["評価 9.7（36件）","good"],["大通り沿い",""],["キッチン付き",""]],desc:"評価がとても高い。中心からは少し北で、駅からトラム。場所は地図で確認。"},
+ {id:"bobw",kind:"aph",name:"Bob W Helsinki Kamppi",search:"Bob W Helsinki Kamppi",meta:[["Kamppi・中心","good"],["小さめのキッチン",""],["ネットでチェックイン",""]],desc:"デザインがおしゃれなアパートホテル。キッチンは電子レンジ中心の小さめという口コミも。"},
+ {id:"citykoti",kind:"apt",name:"Citykoti Downtown Apartments",search:"Citykoti Downtown Apartments Helsinki",meta:[["街の中心",""],["キッチン付き",""]],desc:"中心部のアパート。部屋によって広さが違うので写真で確認。"},
+ {id:"kotim",kind:"apt",name:"Kotimaailma Apartments Kamppi Studios",search:"Kotimaailma Apartments Kamppi",meta:[["Kamppi",""],["キッチン（コンロ・オーブン・冷蔵庫）","good"]],desc:"自炊しやすいスタジオタイプ。"},
+ {id:"sharm",kind:"apt",name:"Sharm Sweet Studio 49 City Center Kamppi",slug:"sweet-sharm-studio",meta:[["2人旅の評価 9.2","good"],["Kamppi",""],["キッチン・洗濯機付き","good"]],desc:"洗濯機があるので、旅の後半に洗濯できる。"},
+ {id:"2nd",kind:"apt",name:"2ndhomes Kamppi Apartments",search:"2ndhomes Kamppi Apartments Helsinki",meta:[["Kamppi",""],["キッチン付き",""]],desc:"ヘルシンキでよく見るアパートの運営会社。部屋がたくさんある。"}
+];
+let st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const yen=n=>"¥"+Math.round(n).toLocaleString();
+const hasBf=h=>{const v=st[h.id]||{};return v.bf===undefined?!!h.bfDefault:v.bf};
+document.getElementById("cards").innerHTML=H.map(h=>{const v=st[h.id]||{};return `<article class="card${h.base?" base":""}">
+ <div class="tag${h.kind!=="hotel"?" apt":""}">${h.kind==="apt"?"アパート（自炊・ホスト）":h.kind==="aph"?"アパートホテル（自炊）":"ホテル（キッチンなし）"}</div>
+ <h3>${esc(h.name)}</h3>
+ <div class="meta">${h.meta.map(m=>`<span class="${m[1]}">${esc(m[0])}</span>`).join("")}</div>
+ <p>${esc(h.desc)}</p>
+ <label class="price">3泊の合計 ¥<input type="number" inputmode="numeric" min="0" step="100" data-id="${h.id}" value="${v.p??""}" placeholder="例：60000" aria-label="${esc(h.name)} の3泊の合計（円）"></label>
+ ${h.kind==="hotel"?`<label class="chk"><input type="checkbox" data-bf="${h.id}"${hasBf(h)?" checked":""}>朝食込みのプラン</label>`:""}
+ <a class="open" href="${h.slug?bk(h.slug):bs(h.search)}" target="_blank" rel="noopener">Booking.comで見る</a>
+</article>`}).join("");
+const calc=()=>{
+ const rows=H.filter(h=>st[h.id]&&st[h.id].p>0).map(h=>{
+  const food=h.kind!=="hotel"?FOOD.apt:(hasBf(h)?FOOD.hotelBf:FOOD.hotel);
+  const stay=+st[h.id].p,f=food*EUR;return {h,stay,f,total:stay+f}});
+ const el=document.getElementById("result");
+ if(!rows.length){el.innerHTML='<div class="empty">上のカードに3泊の合計金額を入れると、ここに比較が出ます。</div>';return}
+ const min=Math.min(...rows.map(r=>r.total)),base=rows.find(r=>r.h.id===BASE);
+ rows.sort((a,b)=>a.total-b.total);
+ el.innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th>宿</th><th class="r">宿代</th><th class="r c">朝食代</th><th class="r">合計</th><th class="r c">1人あたり</th>${base?'<th class="r">Arthurとの差</th>':""}</tr></thead><tbody>`+
+  rows.map(r=>`<tr class="${r.total===min&&rows.length>1?"best":""}"><td>${esc(r.h.name)}</td><td class="r">${yen(r.stay)}</td><td class="r c">${yen(r.f)}</td><td class="r"><b>${yen(r.total)}</b></td><td class="r c">${yen(r.total/2)}</td>${base?`<td class="r">${r.h.id===BASE?"ー":(r.total<base.total?"−":"+")+yen(Math.abs(r.total-base.total))}</td>`:""}</tr>`).join("")+"</tbody></table></div>";
+};
+document.addEventListener("input",e=>{const id=e.target.dataset.id;if(id){st[id]=st[id]||{};st[id].p=e.target.value===""?null:+e.target.value;save();calc()}});
+document.addEventListener("change",e=>{const id=e.target.dataset.bf;if(id){st[id]=st[id]||{};st[id].bf=e.target.checked;save();calc()}});
+calc();
+</script>
+</body>
+</html>
