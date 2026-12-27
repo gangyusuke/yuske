@@ -63,6 +63,9 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 40px}
   <p class="note">Scandicだけは比べる基準で、キッチンはありません。「アパートホテル」はフロントがあるので荷物を預けやすく、「アパート」はホストとメッセージでやりとりします。名前で検索するボタンは、検索結果のいちばん上を開いてください。入れた金額はこのブラウザに保存されます。空いていないところは空欄のままで大丈夫です。</p>
   <div class="grid" id="cards"></div>
 
+  <h2>オーロラについて</h2>
+  <div class="box"><ul><li>街の中心は明かりが多くて、強いオーロラでないと見えにくい。🌌のついた宿は、街の明かりから少し離れていたり、窓から見えたという口コミがあるところ</li><li>中心に泊まっても、<b>Prestvannet（島の真ん中の湖、中心から約3km・バス28・40番）</b>や、<b>港沿いの暗いところから北極教会の方向</b>なら見えることがある</li><li>本命は2/14のオーロラツアー（曇ったら2/15に振替）。宿から見えたらラッキー、くらいで</li></ul></div>
+
   <h2>食費まで入れた比較（2人・2泊）</h2>
   <p class="note">宿代に、トロムソでの食事（朝食2回、2/14の夕食、昼食2回）を足した合計です。2/15のバレンタインディナーはどこでもレストランなので入れていません。1ユーロ＝170円。</p>
   <div id="result"></div>
@@ -99,12 +102,16 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 40px}
 <script>
 const Q="checkin=2027-02-14&checkout=2027-02-16&group_adults=2&group_children=0&no_rooms=1";
 const bk=s=>`https://www.booking.com/hotel/no/${s}.ja.html?${Q}`;
+const ab=id=>`https://www.airbnb.jp/rooms/${id}?check_in=2027-02-14&check_out=2027-02-16&adults=2`;
 const bs=n=>`https://www.booking.com/searchresults.ja.html?ss=${encodeURIComponent(n)}&${Q}`;
 document.getElementById("searchAll").href=`https://www.booking.com/apartments/city/no/tromso.ja.html?${Q}`;
 const FOOD={hotel:310,hotelBf:210,apt:75},EUR=170;
 const H=[
  {id:"scandic",kind:"hotel",name:"Scandic Ishavshotel",slug:"scandic-ishavshotel",meta:[["港の目の前","good"],["フロントあり","good"],["キッチンなし",""]],desc:"比べる基準。フィヨルドクルーズの船まで歩いてすぐ。朝食込みかどうかもチェック。",base:1},
  {id:"enter",kind:"aph",name:"First Hotel City Tromsø（旧 Enter City）",slug:"city-living-tromso",meta:[["評価 8.3〜8.5",""],["口コミ多数","good"],["街の中心","good"],["フロントあり","good"],["キッチン付きの部屋","good"]],desc:"Grønnegata 48。キッチン付きの部屋（Kitchenette／Apartment）を選ぶこと。朝食は近くの系列ホテルで。自炊も、荷物を預けるのも楽。"},
+ {id:"aur1",kind:"apt",aur:1,name:"🌌 Tromsdalen のアパート（街を見わたせる）",search:"Leilighet i Tromsdalen med en fantastisk utsikt over Tromsø Sentrum",meta:[["窓からオーロラが見えた口コミ","good"],["中心から1.2km",""],["キッチン付き",""]],desc:"橋の向こう側（北極教会・ケーブルカー側）で、街の明かりから少し離れる。中心まではバスで約10分か、橋を歩いて20分ほど。"},
+ {id:"aur2",kind:"apt",aur:1,name:"🌌 Apt near city center with northern lights view（Airbnb）",air:"20792348",meta:[["オーロラが見える眺め","good"],["中心まで徒歩約15分",""],["キッチン付き",""]],desc:"島の高いところ。窓から山とオーロラが見えたという口コミあり。Prestvannet（地元の人が見に行く湖）にも近いエリア。"},
+ {id:"aur3",kind:"apt",aur:1,name:"🌌 Northern Lights Apartment（Airbnb）",air:"54180616",meta:[["口コミ60件",""],["名前どおりオーロラ向き","good"],["キッチン付き",""]],desc:"場所と眺めは、予約画面の地図と写真で確認。"},
  {id:"vervet",kind:"aph",name:"TotalApartments Vervet Apartment Hotel",search:"Vervet Apartment Hotel Tromsø",meta:[["評価 8.9〜9.4","good"],["フロントあり","good"],["キッチン（食洗機・オーブン付き）","good"]],desc:"港沿いの新しいエリア。全室にしっかりしたキッチン。フロントは24時間という情報と、対応が少ないという口コミの両方あり。"},
  {id:"gjoa",kind:"aph",name:"TotalApartments Vervet Gjøa",search:"Vervet Gjøa Tromsø",meta:[["評価 8.4","good"],["口コミ353件",""],["街の中心",""],["キッチン付き",""]],desc:"同じ系列の別の建物。大聖堂まで歩いて行ける。"},
  {id:"fram",kind:"aph",name:"TA Vervet Fram",slug:"vervet-fram",meta:[["大聖堂のすぐ近く","good"],["キッチン付き",""]],desc:"同じ系列のアパート。評価は予約画面で確認。"},
@@ -129,7 +136,7 @@ document.getElementById("cards").innerHTML=H.map(h=>{const v=st[h.id]||{};return
  <p>${esc(h.desc)}</p>
  <label class="price">2泊の合計 ¥<input type="number" inputmode="numeric" min="0" step="100" data-id="${h.id}" value="${v.p??""}" placeholder="例：60000" aria-label="${esc(h.name)} の2泊の合計（円）"></label>
  ${h.id==="scandic"?`<label class="chk"><input type="checkbox" data-bf="scandic"${v.bf?" checked":""}>朝食込みのプラン</label>`:""}
- <a class="open" href="${h.slug?bk(h.slug):bs(h.search)}" target="_blank" rel="noopener">Booking.comで見る</a>
+ <a class="open" href="${h.air?ab(h.air):h.slug?bk(h.slug):bs(h.search)}" target="_blank" rel="noopener">${h.air?"Airbnbで見る":"Booking.comで見る"}</a>
 </article>`}).join("");
 const calc=()=>{
  const rows=H.filter(h=>st[h.id]&&st[h.id].p>0).map(h=>{
