@@ -49,6 +49,14 @@ ol.items{list-style:none;margin:0;padding:0}
 .t{font:700 22px/1.2 "LINE Seed JP",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
 .what{font-weight:500;font-size:17px}
 .meta{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:4px;font-size:14px;color:var(--mute)}
+.dh .stay .tbd{margin-left:8px;font-size:12px;font-weight:700;color:var(--lampD)}
+.undec{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19em),1fr));gap:14px}
+.undec>li{border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.undec .k{font-size:13px;font-weight:700;color:var(--lampD)}
+.undec h3{font-size:18px;margin:4px 0 6px}
+.undec p{margin:0;font-size:15px;color:var(--mute)}
+.undec ul{margin:8px 0 0;padding-left:1.2em;font-size:15px}
+.undec ul li{margin-top:2px}
 .chip{font-size:13px;padding:1px 8px;border-radius:999px;white-space:nowrap;border:1px solid currentColor}
 .chip.ok{background:var(--lamp);border-color:var(--lamp);color:#2a1a00}
 .chip.need{color:var(--lampD)}
@@ -138,6 +146,20 @@ footer{background:var(--night);color:#b9c7dc;font-size:14px}
       </div>
     </div>
   </div></section>
+  <section class="band" aria-labelledby="undec-h" style="border-top:1px solid var(--line)"><div class="wrap">
+    <h2 class="sec" id="undec-h">まだ決まっていないこと</h2>
+    <p class="note" style="margin:-4px 0 18px">宿は候補で、どれもまだ予約していません。下の日ごとの予定も、これが決まるまでは仮です。</p>
+    <ul class="undec">
+      <li><div class="k">宿・候補</div><h3>2/13 ロヴァニエミの宿</h3><p>候補：Scandic Rovaniemi City（1泊）</p><ul><li>街の中心で、Haloのシャトルの乗り場にも近い</li><li>キャンセル無料のプランで取る予定</li></ul></li>
+      <li><div class="k">宿・候補</div><h3>2/14〜2/16 トロムソの宿</h3><p>候補：Scandic Ishavshotel（2泊）</p><ul><li>港の目の前。フィヨルドクルーズの船にも歩いて行ける</li><li>朝に着くので、荷物を早く預けられるか確認</li></ul></li>
+      <li><div class="k">宿・候補</div><h3>2/16〜2/19 ヘルシンキの宿</h3><p>候補：Hotel Arthur（3泊）</p><ul><li>中央駅から歩いて数分</li><li>2/16は22時ごろに着く（オスロ経由の場合）</li></ul></li>
+      <li><div class="k">移動・決める</div><h3>2/16 トロムソ → ヘルシンキ</h3><p>直行便があるかを Finnair で確認中。</p><ul><li>直行便があれば：そのまま移動して、ヘルシンキに早く着く</li><li>なければ：オスロ経由。乗り継ぎの5時間でオスロ観光（今の予定はこっち）</li></ul></li>
+      <li><div class="k">体験・決める</div><h3>ハスキーそり</h3><p>Haloには「考え中」と伝えてある。</p><ul><li>A：2/13の朝にHaloで（1.5時間、2人で€376・約6.4万円）</li><li>B：2/12にサンタ村で短いハスキーとトナカイ（10分ずつ、2人で€180・約3万円）。今の予定はこっち</li></ul></li>
+      <li><div class="k">予定・決める</div><h3>2/17 スオメンリンナに行くか</h3><p>ヘルシンキの海に浮かぶ島の要塞。フェリーで15分。</p><ul><li>行くなら、2/17の午前の予定と入れ替える</li></ul></li>
+      <li><div class="k">時刻・仮</div><h3>飛行機とフェリーの時刻</h3><p>2/14・2/16の飛行機と、2/18のタリンのフェリーは仮の時刻。予約したら直す。</p></li>
+      <li><div class="k">のんに確認</div><h3>寝台列車の詳細</h3><p>予約番号、個室かどうか、シャワーがあるか。</p></li>
+    </ul>
+  </div></section>
   <section class="band"><div class="wrap" id="days"></div></section>
   <section class="band" style="border-top:1px solid var(--line)">
     <div class="wrap two">
@@ -176,22 +198,22 @@ const D=[
   ["13:00","サンタ村で短いハスキーそり＋短いトナカイソリ","当日でOK","",180,"ハスキーは1人€60前後、トナカイは1人€25〜30。どちらも10分くらい。当日の気分で"],
   ["14:35","シャトルでサンタ村 → Hillside（14:50着）→ 16:00 チェックイン","予約済み","シャトル",20,"乗り場は Santas Pizza & Burger 前。次の便は16:20発。専用サウナと屋外ジャグジー付き"],
   ["19:00","夕食 → イグルーのベッドからオーロラ鑑賞","予約済み","",30,"夕食と朝食はプランに込み。予約不要で18:00〜21:30に行けばOK。予算は飲み物の目安",1]]},
- {d:3,date:"2/13",wd:"土",title:"ロヴァニエミ",sub:"朝はイグルーでのんびり、昼から街へ",stay:"Scandic Rovaniemi City",it:[
+ {d:3,date:"2/13",wd:"土",title:"ロヴァニエミ",sub:"朝はイグルーでのんびり、昼から街へ",stay:"Scandic Rovaniemi City",tbd:1,it:[
   ["8:00","イグルーで朝ごはん → サウナ・ジャグジーでのんびり","不要","",0,"朝食はプランに込み。チェックアウトは11:00"],
   ["10:40","シャトルで Hillside → 市内（11:10着）","要予約","シャトル",20,"1人片道€10。前日21:00までに予約"],
   ["11:30","Scandic Rovaniemi City に荷物を預ける → 昼食","要予約","徒歩",60,""],
   ["14:00","アルクティクム（北極圏の博物館）か市内散策","不要","徒歩",40,"休憩してもOK"],
   ["18:30","ディナー（ラップランド料理）→ 早めに休む","要予約","徒歩",150,"オーロラはトロムソに任せる"]]},
- {d:4,date:"2/14",wd:"日",title:"ロヴァニエミ → トロムソ",sub:"バレンタインデーに国境を越えて、夜はオーロラを追いかける",stay:"Scandic Ishavshotel",it:[
+ {d:4,date:"2/14",wd:"日",title:"ロヴァニエミ → トロムソ",sub:"バレンタインデーに国境を越えて、夜はオーロラを追いかける",stay:"Scandic Ishavshotel",tbd:1,it:[
   ["7:45","ホテルをチェックアウト → ロヴァニエミ空港へ","不要","タクシー",30,"時刻は便が決まったら調整"],
   ["9:30","ロヴァニエミ発 → トロムソへ（Finnair AY541 直行便）","要予約","飛行機",500,"毎日1便。時刻は仮。ノルウェーは1時間遅い"],
   ["10:40","トロムソ到着 → Scandic Ishavshotel に荷物を預ける","要予約","タクシー",30,"港側の部屋で2泊。通貨はノルウェー・クローネ、ほぼカードでOK"],
   ["13:00","北極教会・市内散策 → ホテルで昼寝 → 軽めの夕食","不要","バス/タクシー",80,""],
   ["18:30","オーロラツアー（Polar Adventures のミニバス）","要予約","ツアー送迎",310,"18:10集合。防寒スーツ・軽食・写真2枚付き。曇ったら翌日に振り替えられるか確認",1]]},
- {d:5,date:"2/15",wd:"月",title:"トロムソ",sub:"昼はフィヨルドを船で、夜は1日遅れのバレンタイン",stay:"Scandic Ishavshotel",it:[
+ {d:5,date:"2/15",wd:"月",title:"トロムソ",sub:"昼はフィヨルドを船で、夜は1日遅れのバレンタイン",stay:"Scandic Ishavshotel",tbd:1,it:[
   ["11:00","フィヨルドクルーズ（Brim Explorer、4時間）","要予約","徒歩",263,"静かなハイブリッド電気船。港から出発。前の晩が遅いので朝はゆっくり"],
   ["19:00","バレンタインディナー（シーフード）→ ケーブルカーで夜景","要予約","徒歩/ケーブルカー",270,"前の晩にオーロラが見られなかったら、この夜をオーロラツアーの振替に",1]]},
- {d:6,date:"2/16",wd:"火",title:"トロムソ → オスロ → ヘルシンキ",sub:"乗り継ぎの5時間でオスロを歩く（直行便がない場合）",stay:"Hotel Arthur",it:[
+ {d:6,date:"2/16",wd:"火",title:"トロムソ → オスロ → ヘルシンキ",sub:"乗り継ぎの5時間でオスロを歩く（直行便がない場合）",stay:"Hotel Arthur",tbd:1,it:[
   ["6:45","ホテルをチェックアウト → トロムソ空港へ","不要","タクシー",40,""],
   ["8:00","トロムソ発 → オスロへ（約2時間）","要予約","飛行機",180,"Norwegian・SAS など。時刻は仮。まず Finnair で直行便がないか確認"],
   ["10:30","特急 Flytoget で中央駅へ → 荷物をロッカーへ","不要","電車",80,"約20分、10分おき。予算は往復の電車とロッカー代"],
@@ -201,14 +223,14 @@ const D=[
   ["15:30","カール・ヨハン通りを散歩 → 王宮","不要","徒歩",20,"17:00ごろ電車で空港へ"],
   ["19:00","オスロ発 → ヘルシンキへ（約1.5時間）","要予約","飛行機",170,"時刻は仮。フィンランドは1時間進むので21:30ごろ着"],
   ["22:00","空港 → 中央駅 → Hotel Arthur にチェックイン","要予約","電車",12,"中央駅から歩いて数分。通貨はユーロに戻る"]]},
- {d:7,date:"2/17",wd:"水",title:"ヘルシンキ",sub:"街の名所と北欧デザイン、夜は海辺のサウナ",stay:"Hotel Arthur",it:[
+ {d:7,date:"2/17",wd:"水",title:"ヘルシンキ",sub:"街の名所と北欧デザイン、夜は海辺のサウナ",stay:"Hotel Arthur",tbd:1,it:[
   ["10:00","マーケット広場・オールドマーケットホール（朝ごはんを兼ねて）","不要","徒歩",30,""],
   ["12:00","ヘルシンキ大聖堂・元老院広場 → 昼食","不要","徒歩",50,""],
   ["13:30","テンペリアウキオ教会（岩の教会）","不要","トラム",30,"入場有料"],
   ["14:30","デザイン地区で北欧雑貨ショッピング・カフェ","不要","トラム",130,"アルテック、イッタラなど"],
   ["16:30","オーディ（中央図書館）→ ホテルで休憩","不要","徒歩",0,"入館無料。時間があればアイスパークでスケートも"],
   ["18:30","Löyly でサウナ（2時間）＋ディナー","要予約","トラム/タクシー",180,"2月分の予約が開いたら予約。水着を持っていく"]]},
- {d:8,date:"2/18",wd:"木",title:"タリン日帰り",sub:"フェリーでエストニアの中世の街へ",stay:"Hotel Arthur",it:[
+ {d:8,date:"2/18",wd:"木",title:"タリン日帰り",sub:"フェリーでエストニアの中世の街へ",stay:"Hotel Arthur",tbd:1,it:[
   ["7:30","タリン行きフェリー 乗船","要予約","フェリー",null,"時刻は仮（西ターミナル発、タリン9:30着の想定）。パスポートを持参"],
   ["9:45","タリン旧市街 観光（ラエコヤ広場・トームペアの丘の展望台）","不要","徒歩",30,"港から旧市街まで徒歩約15分。通貨はユーロ"],
   ["12:30","昼食（旧市街の中世風レストラン）","","徒歩",60,"オールド・ハンザなど"],
@@ -250,7 +272,7 @@ const chip=b=>b==="予約済み"?'<span class="chip ok">予約済み</span>':b==
 document.getElementById("days").innerHTML=D.map(x=>`
 <article class="day" id="day-${x.d}">
  <div class="dh"><div class="n">${x.d}日目</div><h2>${esc(x.date)}<span class="wd">（${esc(x.wd)}）</span></h2>
-  <p><b style="color:var(--ink)">${esc(x.title)}</b><br>${esc(x.sub)}</p>${x.stay?`<span class="stay">泊：${esc(x.stay)}</span>`:""}${mini(x.d)}</div>
+  <p><b style="color:var(--ink)">${esc(x.title)}</b><br>${esc(x.sub)}</p>${x.stay?`<span class="stay">泊：${esc(x.stay)}${x.tbd?'<span class="tbd">候補・まだ予約していない</span>':""}</span>`:""}${mini(x.d)}</div>
  <ol class="items">${x.it.map(i=>`<li class="${i[6]?"aurora":""}"><div class="t">${esc(i[0])}</div>
   <div><div class="what">${esc(i[1])}</div><div class="meta">${chip(i[2])}${i[3]?`<span>${esc(i[3])}</span>`:""}${i[5]?`<span>${esc(i[5])}</span>`:""}</div></div>
   <div class="cost">${i[4]?`€${i[4]}<small>1人 €${half(i[4])}</small>`:""}</div></li>`).join("")}</ol>
