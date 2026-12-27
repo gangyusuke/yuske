@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新婚旅行 まだ終わっていないこと</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0c1b33;--mute:#5b6b82;--line:#dfe6ef;--bg:#f7fafd;--card:#fff;--aur:#2fbf8f;--aurD:#14805d;--red:#d23c4f;--redBg:#fdecef;--amb:#a86512;--ambBg:#fdf3e3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "LINE Seed JP",system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{background:linear-gradient(180deg,#0c1b33,#1a3358);color:#fff;padding:36px 0 28px}
+header h1{margin:0;font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1.25}
+header p{margin:8px 0 0;color:#d6e0ee;font-size:15px}
+.prog{margin-top:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.bar{flex:1;min-width:200px;height:12px;background:rgba(255,255,255,.15);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--aur);border-radius:999px;transition:width .3s}
+.prog b{font-size:22px;font-weight:800}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-top:18px}
+.kpi{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 14px}
+.kpi small{display:block;color:#c3d0e2;font-size:13px}
+.kpi strong{font-size:26px;font-weight:800}
+.kpi.hot strong{color:#ff9fae}
+nav.tabs{display:flex;gap:8px;margin:24px 0 4px;flex-wrap:wrap}
+nav.tabs button{font:inherit;font-weight:700;font-size:15px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+nav.tabs button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+h2{font-weight:800;font-size:clamp(20px,3vw,24px);margin:28px 0 10px;display:flex;align-items:center;gap:10px}
+h2 .n{font-size:14px;font-weight:700;color:var(--mute);background:#fff;border:1px solid var(--line);border-radius:999px;padding:0 10px}
+h2.hot{color:var(--red)}
+.list{display:grid;gap:8px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:start}
+.item.done{opacity:.5}
+.item.done .t{text-decoration:line-through}
+.item input{width:22px;height:22px;margin:3px 0 0;accent-color:var(--aurD);cursor:pointer}
+.t{font-weight:700;line-height:1.5}
+.m{grid-column:2/4;font-size:14px;color:var(--mute)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip{font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;white-space:nowrap;border:1px solid var(--line);color:var(--mute);background:#fff}
+.chip.due.over{background:var(--redBg);color:var(--red);border-color:#f3b7c0}
+.chip.due.today{background:var(--ambBg);color:var(--amb);border-color:#f0d3a6}
+.chip.who{background:#eef4ff;color:#2850a0;border-color:#cfdcf7}
+.c-決めること{color:#7a3fb0;border-color:#e0cdf2}
+.c-予約{color:#003b95;border-color:#c9d8f0}
+.c-確認{color:#14805d;border-color:#bfe6d6}
+.c-シート{color:#5b6b82}
+.c-準備{color:#a86512;border-color:#f0d3a6}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+footer{color:var(--mute);font-size:13px;padding:30px 0 40px}
+@media (max-width:560px){.item{grid-template-columns:auto 1fr}.chips{grid-column:2;justify-content:flex-start}.m{grid-column:2}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>まだ終わっていないこと</h1>
+  <p>フィンランド・ノルウェー新婚旅行（2027年2月11日〜20日）。やることを全部ここに並べました。終わったらチェックを入れてください（チェックはこの端末に残ります）。</p>
+  <div class="prog"><div class="bar"><i id="bar"></i></div><b id="pct"></b></div>
+  <div class="kpis">
+    <div class="kpi"><small>のこり</small><strong id="k-left"></strong></div>
+    <div class="kpi hot"><small>期限が今日・過ぎた</small><strong id="k-hot"></strong></div>
+    <div class="kpi"><small>決めること</small><strong id="k-dec"></strong></div>
+    <div class="kpi"><small>予約すること</small><strong id="k-bk"></strong></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <nav class="tabs" aria-label="並べ方">
+    <button type="button" data-v="due" aria-pressed="true">期限の順</button>
+    <button type="button" data-v="cat" aria-pressed="false">種類ごと</button>
+    <button type="button" data-v="done" aria-pressed="false">終わったもの</button>
+  </nav>
+  <p class="hint" id="hint"></p>
+  <div id="out"></div>
+</main>
+<footer class="wrap">もとのリストはGoogleスプレッドシートの「TODO」タブ。今日は2026年12月27日として期限を色分けしています。</footer>
+
+<script>
+const TODAY="2026-12-27";
+// d: 期限(YYYY-MM-DD) / c: 種類 / w: 担当
+const T=[
+ {id:"tos",c:"決めること",t:"トロムソの宿：First Hotel City か Vervet Gjøa か",d:"2026-12-27",m:"奥さんと相談中。荷物を預けられるのはFirst Hotel City（フロントあり）"},
+
+ {id:"ay541",c:"予約",s:"移動",t:"✈️ Finnair ロヴァニエミ → トロムソ（2/14・AY541）",d:"2026-12-27",m:"まだ予約メールなし。2便まとめて「複数都市」で取れる。預け荷物付きの運賃で"},
+ {id:"ay946",c:"予約",s:"移動",t:"✈️ Finnair トロムソ → ヘルシンキ（2/16・AY946 直行）",d:"2026-12-27",m:"夕方発・21:35ごろ着の予定。予約画面で時刻を確認"},
+ {id:"tosH",c:"予約",s:"宿",t:"🏨 トロムソの宿 2泊（2/14〜16）",d:"2026-12-27",m:"上で決めたほうを予約。キッチン付きの部屋で"},
+ {id:"arthur",c:"予約",s:"宿",t:"🏨 ヘルシンキの宿 3泊（2/16〜19）",d:"2026-12-27",m:"候補はHotel Arthur。キッチン付きも検討。2/16は22時ごろ着と伝える"},
+ {id:"ferry",c:"予約",s:"移動",t:"⛴️ タリン往復フェリー（2/18）が予約済みか確認",d:"2026-12-23",m:"予算タブには¥13,192あり。だれが払ったかも"},
+ {id:"shuttle",c:"予約",s:"移動",t:"🚐 Halo シャトル4便（2/12 9:45・10:40・14:35、2/13 10:40）",d:"2027-01-10",m:"1人片道€10、定員8人。ネットで買うとHaloに伝え済み"},
+ {id:"aurora",c:"予約",s:"ツアー",t:"🌌 オーロラツアー Polar Adventures（2/14）",d:"2027-01-10",m:"曇ったら 2/15 に振り替えられるか確認"},
+ {id:"brim",c:"予約",s:"ツアー",t:"🛥️ フィヨルドクルーズ Brim Explorer（2/15・11:00ごろ）",d:"2027-01-10"},
+ {id:"r211",c:"予約",s:"レストラン",t:"🍽️ 2/11 ヘルシンキの夕食（17:00）",d:"2027-01-17",m:"候補：Savotta"},
+ {id:"r215",c:"予約",s:"レストラン",t:"🍽️ 2/15 バレンタインディナー（トロムソ）",d:"2027-01-17",m:"オーロラの振替になったらキャンセル。条件を確認"},
+ {id:"loyly",c:"予約",s:"レストラン",t:"🧖 2/17 Löyly のサウナとディナー",d:"2027-01-15",m:"2月分は1/15ごろから空き確認。水着を持っていく"},
+ {id:"r218",c:"予約",s:"レストラン",t:"🍽️ 2/18 最後の夜のディナー",d:"2027-01-17",m:"帰りのフェリーの時刻が決まってから"},
+
+ {id:"refund",c:"確認",t:"Halo 2/13分の返金 €1,240 がカードに戻ったか",d:"2026-12-27",m:"戻ったら予算タブのHaloの金額（今は目安）を直す"},
+ {id:"loimu",c:"確認",t:"Loimu：チェックイン時間と、荷物を早めに預けられるか",d:"2027-01-10",m:"ホストにメッセージか電話"},
+ {id:"fjell",c:"確認",t:"ケーブルカー（Fjellheisen）の帰りの最終便",d:"2027-01-24"},
+ {id:"arthurBag",c:"確認",t:"ヘルシンキの宿：2/19 チェックアウト後に荷物を預けられるか",d:"2027-01-24",m:"マリメッコに行く間"},
+ {id:"ham",c:"確認",t:"HAM「With Love, Tove」展（2/19）の会期と開館時間",d:"2027-01-24",m:"公式サイトで確かめる"},
+
+ {id:"train",c:"シート",t:"寝台列車の予約番号、個室とシャワーの有無",d:"2027-01-10",w:"のん"},
+ {id:"flightNo",c:"シート",t:"飛行機の便名と時刻",d:"2027-01-10",m:"予約したらスクショを送ればClaudeが入れます"},
+ {id:"ferryNo",c:"シート",t:"フェリーの便名・予約番号・時刻",d:"2027-01-10"},
+ {id:"ferryPay",c:"シート",t:"予算タブ：フェリーの支払者",d:"2027-01-10",m:"これが入らないと精算額が決まらない"},
+ {id:"amounts",c:"シート",t:"予算タブ：予約したものの金額と支払者",d:"2027-01-10"},
+
+ {id:"passport",c:"準備",t:"パスポートの残りの期間（2人分）",d:"2026-12-27"},
+ {id:"etias",c:"準備",t:"ETIAS（EUの渡航認証）が必要か確認",d:"2027-01-10",m:"公式サイトで"},
+ {id:"ins",c:"準備",t:"海外旅行保険（2人分）",d:"2027-01-31",m:"カード付帯で足りるかも確認"},
+ {id:"esim",c:"準備",t:"eSIM か Wi-Fi",d:"2027-01-31",m:"ノルウェーでも使えるもの"},
+ {id:"hsl",c:"準備",t:"HSL アプリを入れる",d:"2027-02-07",m:"ヘルシンキの電車・トラム"},
+ {id:"pack",c:"準備",t:"持ち物：防寒着、水着",d:"2027-02-07",m:"水着は Löyly 用"},
+ {id:"tax",c:"準備",t:"免税手続きのやり方を確認",d:"2027-02-07"}
+];
+const DONE_BEFORE=["Halo 2/12 予約","Loimu（2/13）予約","Halo 2/13分キャンセル","Haloに質問・返信","Haloの夕食・朝食（プランに込み）","Halo 荷物の預け先","2/16 直行便に決定（オスロ不要）","ムンク美術館（不要）","2/13 夕食は自炊に決定","ハスキーはサンタ村（2/12）に決定","スオメンリンナは行かない"];
+const CAT_NAME={"決めること":"決めること","予約":"予約すること","確認":"確認すること","シート":"スプシに書くこと","準備":"出発前の準備"};
+const KEY="honeymoon-todo";
+let st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let view="due";
+const fmt=d=>{const[y,m,dd]=d.split("-").map(Number);return `${m}/${dd}`};
+const state=d=>d<TODAY?"over":d===TODAY?"today":"";
+const dueLabel=d=>{const s=state(d);return s==="over"?`${fmt(d)} 過ぎた`:s==="today"?"今日まで":`${fmt(d)}まで`};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function row(x){
+  const done=!!st[x.id];
+  return `<div class="item${done?" done":""}"><input type="checkbox" data-id="${x.id}" ${done?"checked":""} aria-label="${esc(x.t)}を完了にする">
+  <div class="t">${esc(x.t)}</div>
+  <div class="chips"><span class="chip c-${x.c}">${esc(x.s||CAT_NAME[x.c])}</span>${x.w?`<span class="chip who">${esc(x.w)}</span>`:""}<span class="chip due ${done?"":state(x.d)}">${dueLabel(x.d)}</span></div>
+  ${x.m?`<div class="m">${esc(x.m)}</div>`:""}</div>`;
+}
+function group(title,items,hot){
+  if(!items.length)return"";
+  return `<h2${hot?' class="hot"':""}>${title}<span class="n">${items.length}</span></h2><div class="list">${items.map(row).join("")}</div>`;
+}
+function render(){
+  const left=T.filter(x=>!st[x.id]);
+  const total=T.length+DONE_BEFORE.length, doneN=DONE_BEFORE.length+(T.length-left.length);
+  document.getElementById("bar").style.width=(doneN/total*100)+"%";
+  document.getElementById("pct").textContent=`${doneN} / ${total} 完了`;
+  document.getElementById("k-left").textContent=left.length;
+  document.getElementById("k-hot").textContent=left.filter(x=>x.d<=TODAY).length;
+  document.getElementById("k-dec").textContent=left.filter(x=>x.c==="決めること").length;
+  document.getElementById("k-bk").textContent=left.filter(x=>x.c==="予約").length;
+  const out=document.getElementById("out"), hint=document.getElementById("hint");
+  const by=a=>a.slice().sort((p,q)=>p.d.localeCompare(q.d));
+  if(view==="due"){
+    hint.textContent="期限が近い順。赤は期限が過ぎたもの、オレンジは今日までのもの。";
+    const L=by(left);
+    out.innerHTML=group("今日まで・期限が過ぎた",L.filter(x=>x.d<=TODAY),1)
+      +group("1月10日まで",L.filter(x=>x.d>TODAY&&x.d<="2027-01-10"))
+      +group("1月いっぱい",L.filter(x=>x.d>"2027-01-10"&&x.d<="2027-01-31"))
+      +group("2月に入ってから（出発前）",L.filter(x=>x.d>"2027-01-31"))
+      +(left.length?"":'<h2>全部終わりました 🎉</h2>');
+  }else if(view==="cat"){
+    hint.textContent="種類ごと。それぞれ期限が近い順。";
+    out.innerHTML=Object.keys(CAT_NAME).map(c=>group(CAT_NAME[c],by(left.filter(x=>x.c===c)))).join("");
+  }else{
+    hint.textContent="このページでチェックしたものと、これまでに終わったもの。";
+    out.innerHTML=group("このページでチェックしたもの",T.filter(x=>st[x.id]))
+      +`<h2>これまでに終わったもの<span class="n">${DONE_BEFORE.length}</span></h2><div class="list">${DONE_BEFORE.map(t=>`<div class="item done"><input type="checkbox" checked disabled aria-label="${esc(t)}"><div class="t">${esc(t)}</div></div>`).join("")}</div>`;
+  }
+}
+document.getElementById("out").addEventListener("change",e=>{const id=e.target.dataset.id;if(!id)return;st[id]=e.target.checked;if(!st[id])delete st[id];save();render()});
+document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.v;document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()}));
+render();
+</script>
+</body>
+</html>
