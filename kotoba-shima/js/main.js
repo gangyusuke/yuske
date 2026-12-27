@@ -1,9 +1,9 @@
 // ことばのしま（試作） メインロジック
 (function () {
-  const { MEANINGS, CARDS, CHARS, SCENES, FINALE, CONFIRM_LINES } = window.GameData;
-  const SAVE_KEY = 'kotoba-shima-save-v1';
+  const { MEANINGS, SUFFIXES, CARDS, CHARS, SCENES, FINALE, CONFIRM_LINES } = window.GameData;
+  const SAVE_KEY = 'kotoba-shima-save-v2'; // 7匹版で進行が変わったので v2
   const CARD = Object.fromEntries(CARDS.map((c) => [c.id, c]));
-  const EMO_FX = { happy: '♪', love: '💗', surprised: '！', curious: '？', sing: '🎵', confused: '？', neutral: '' };
+  const EMO_FX = { happy: '♪', love: '💗', surprised: '！', curious: '？', sing: '🎵', confused: '？', neutral: '', angry: '💢', sleepy: '💤', shy: '///', sad: '💧' };
 
   let S = null; // 保存する状態
   let lang = null; // { meaningId: 'ぽこ語' }
@@ -32,7 +32,7 @@
 
   // ---------- 状態 ----------
   function newState(code) {
-    return { v: 1, code, screen: 'game', step: 0, talk: {}, heard: {}, guess: {}, confirmed: {}, taught: {}, memo: '', ending: null };
+    return { v: 1, code, screen: 'game', step: 0, talk: {}, heard: {}, guess: {}, confirmed: {}, taught: {}, resolved: {}, judged: {}, memo: '', ending: null };
   }
   function save() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* ignore */ }
@@ -132,40 +132,65 @@
       el('button', { class: 'book-btn', onclick: openNotebook }, '📖 手帳 ', el('span', { class: 'pill' }, `${confirmedCount()}/${MEANINGS.length}`)));
   }
 
-  // 単語チップ（タップで手帳に意味をメモ）
-  function chip(w) {
-    if (typeof w !== 'string') {
+  // 表示用の音。感情の語尾は「〜む」のように見せる
+  const snd = (id) => (SUFFIXES.has(id) ? '〜' + lang[id] : lang[id]);
+  // ごろりの「音が抜けた」単語。1音の単語は抜けない
+  function partial(id) {
+    const syl = lang._syl[id];
+    return syl && syl.length >= 2 ? syl[0] + '…' : null;
+  }
+
+  // 単語チップ（タップで手帳に意味をメモ）。key と idx は、音が抜けた単語の聞き取り記録に使う
+  function chip(w, key, idx) {
+    if (typeof w !== 'string' && w.t) {
       return el('span', { class: 'chip taught', title: 'あなたが教えた言葉' }, S.taught[w.t] || '……');
+    }
+    if (typeof w !== 'string' && w.d) {
+      const p = partial(w.d);
+      const rkey = `${key}#${idx}`;
+      if (!p || S.resolved[rkey]) return chip(w.d, key, idx);
+      return el('button', { class: 'chip dropped', onclick: (e) => { e.stopPropagation(); Snd.sfx('pop'); openDropPicker(w.d, rkey); } },
+        el('span', { class: 'snd' }, p), el('span', { class: 'gs' }, '？'));
     }
     const st = statusOf(w);
     const g = S.guess[w];
     const mark = st === 'ok' ? CARD[w].icon : st === 'bad' ? '？' : g ? CARD[g].icon : '・';
-    return el('button', { class: 'chip st-' + st, onclick: (e) => { e.stopPropagation(); Snd.sfx('pop'); openPicker(w); } },
-      el('span', { class: 'snd' }, lang[w]),
+    return el('button', { class: 'chip st-' + st + (SUFFIXES.has(w) ? ' suffix' : ''), onclick: (e) => { e.stopPropagation(); Snd.sfx('pop'); openPicker(w); } },
+      el('span', { class: 'snd' }, snd(w)),
       el('span', { class: 'gs' }, mark));
   }
 
-  function lineText(line) {
-    return line.w.map((w) => (typeof w === 'string' ? lang[w] : S.taught[w.t] || '')).join(' ');
+  function lineText(line, key) {
+    let out = '';
+    line.w.forEach((w, i) => {
+      let t;
+      if (typeof w === 'string') t = lang[w];
+      else if (w.t) t = S.taught[w.t] || '';
+      else t = (key && S.resolved[`${key}#${i}`]) || !partial(w.d) ? lang[w.d] : partial(w.d);
+      out += (out && !(typeof w === 'string' && SUFFIXES.has(w)) ? ' ' : '') + t;
+    });
+    return out;
   }
 
   // ステージ（キャラ・吹き出し・手がかり）
   function stage(opts) {
     const { chars, speaker, line, emo } = opts;
+    const key = opts.lineKey || S._curKey;
+    const crowd = chars.length > 3;
     const st = el('div', { class: 'stage scene-' + (opts.sceneId || '') });
     st.append(FX.scenery(opts.sceneId));
     if (line) {
       const speech = el('div', { class: 'speech' },
         el('div', { class: 'who' }, CHARS[speaker].name),
-        el('div', { class: 'words' }, line.w.map(chip), line.q ? el('span', { class: 'q' }, '？') : null));
+        el('div', { class: 'words' }, line.w.map((w, i) => chip(w, key, i)), line.q ? el('span', { class: 'q' }, '？') : null));
       st.append(speech);
     }
-    const row = el('div', { class: 'chars' });
+    const row = el('div', { class: 'chars' + (crowd ? ' crowd' : '') });
     for (const id of chars) {
       const c = CHARS[id];
       const active = id === speaker;
       const e = active ? emo || (line && line.emo) || 'neutral' : 'neutral';
-      const wrap = el('div', { class: `char emo-${e} ${active ? 'active' : 'idle'}`, style: `--h:${c.height}%` },
+      const wrap = el('div', { class: `char emo-${e} ${active ? 'active' : 'idle'}${active && line && line.truth === false ? ' tell' : ''}`, style: `--h:${crowd ? c.fh : c.height}%` },
         line && active && line.bubble ? el('div', { class: 'thought' }, line.bubble) : null,
         el('div', { class: 'fx' }, active ? EMO_FX[e] || '' : ''),
         el('img', { src: c.img, alt: c.name, draggable: 'false' }),
@@ -178,9 +203,9 @@
   }
 
   function charsFor(sceneId) {
-    if (sceneId === 'finale') return ['shiromochi', 'piyo'];
-    if (sceneId === 's2') return ['piyo'];
-    return ['shiromochi'];
+    if (sceneId === 'finale') return Object.keys(CHARS);
+    const sc = sceneById(sceneId);
+    return sc ? [sc.char] : [];
   }
 
   function speak(line, speaker) {
@@ -189,7 +214,7 @@
   }
   // 口パク：話している間、キャラがぷにぷに動く
   function talk(line, speaker) {
-    const ms = babble(lineText(line), CHARS[speaker].voice);
+    const ms = babble(lineText(line, S._curKey), CHARS[speaker].voice);
     setTimeout(() => {
       const img = document.querySelector(`.char.active img[alt="${CHARS[speaker].name}"]`);
       if (!img) return;
@@ -232,7 +257,7 @@
     $app.append(el('div', { class: 'title-screen' },
       el('h1', null, 'ことばのしま'),
       el('p', { class: 'sub' }, 'ことばの通じない島で、\nなかよくなろう'),
-      el('div', { class: 'lineup' }, ['shiromochi', 'piyo'].map((id) => el('img', { src: CHARS[id].img, alt: CHARS[id].name }))),
+      el('div', { class: 'lineup all' }, Object.keys(CHARS).map((id) => el('img', { src: CHARS[id].img, alt: CHARS[id].name }))),
       el('div', { class: 'menu' },
         saved && saved.screen !== 'title'
           ? el('button', { class: 'btn primary', onclick: () => { ensureAudio(); startWith(saved); } }, `つづきから（島 ${saved.code}）`)
@@ -244,7 +269,7 @@
             if (!c) return toast('島コードは6文字です（数字の0・1、英字のI・Oは使いません）');
             ensureAudio(); startWith(newState(c));
           } }, 'この島で遊ぶ'))),
-      el('p', { class: 'note' }, '試作版：しろもち・ぴよの2場面＋フィナーレ（約5分）')));
+      el('p', { class: 'note' }, '7匹の島をめぐる、約15分のおはなし')));
   }
 
   function renderNarr(step) {
@@ -265,43 +290,92 @@
     $app.append(scr);
   }
 
+  // ---------- 場面ごとのしかけ ----------
+  const dropsResolved = (sc) => Object.keys(S.resolved).filter((k) => k.startsWith(sc.id + ':')).length;
+  const caught = (sc) => Object.entries(S.judged).filter(([k, v]) => k.startsWith(sc.id + ':') && v === 'caught').length;
+  function sceneDone(sc) {
+    return sc.keys.every((k) => S.confirmed[k])
+      && (!sc.needDrops || dropsResolved(sc) >= sc.needDrops)
+      && (!sc.judge || caught(sc) >= sc.needCatch);
+  }
+  // まだ聞く意味があるセリフか
+  function lineUseful(sc, idx) {
+    const ln = sc.lines[idx];
+    const key = sc.id + ':' + idx;
+    if (ln.w.some((w) => typeof w === 'string' && sc.keys.includes(w) && !S.confirmed[w])) return true;
+    if (sc.needDrops && dropsResolved(sc) < sc.needDrops && ln.w.some((w, i) => w.d && partial(w.d) && !S.resolved[`${key}#${i}`])) return true;
+    if (sc.judge && caught(sc) < sc.needCatch && ln.truth === false && S.judged[key] !== 'caught') return true;
+    if (sc.judge && !['caught', 'trusted'].includes(S.judged[key])) return true;
+    return false;
+  }
+
   function pickTalkLine(sc) {
     const i = S.talk[sc.id] || 0;
     if (i < sc.lines.length) { S.talk[sc.id] = i + 1; return i; }
-    // 一巡したら、まだ解読できていない単語を含むセリフを優先
-    const pending = sc.keys.filter((k) => !S.confirmed[k]);
-    const cands = sc.lines.map((l, idx) => idx).filter((idx) => sc.lines[idx].w.some((w) => pending.includes(w)));
-    const pool = cands.length ? cands : sc.lines.map((l, idx) => idx);
-    const last = S._lastLine;
-    const choices = pool.filter((x) => x !== last);
-    const pick = (choices.length ? choices : pool)[Math.floor(Math.random() * (choices.length || pool.length))];
+    // 一巡したら、まだ役に立つセリフを優先
+    const all = sc.lines.map((l, idx) => idx);
+    const cands = all.filter((idx) => lineUseful(sc, idx));
+    const pool = cands.length ? cands : all;
+    const choices = pool.filter((x) => x !== S._lastLine);
+    const from = choices.length ? choices : pool;
     S.talk[sc.id] = i + 1;
-    return pick;
+    return from[Math.floor(Math.random() * from.length)];
   }
 
   function renderTalk(step, keepLine) {
     const sc = sceneById(step.scene);
     if (!keepLine) {
+      S._react = null;
       const idx = pickTalkLine(sc);
       S._lastLine = idx;
       S._curKey = sc.id + ':' + idx;
       speak(sc.lines[idx], sc.char);
     }
-    const line = sc.lines[S._lastLine];
-    const done = sc.keys.every((k) => S.confirmed[k]);
+    const react = S._react && S._react.scene === sc.id ? S._react : null;
+    const lineKey = react ? react.key : sc.id + ':' + S._lastLine;
+    const line = react ? sc.reactions[react.kind] : sc.lines[S._lastLine];
+    const done = sceneDone(sc);
     const progress = sc.keys.filter((k) => S.confirmed[k]).length;
-    const firstTime = (S.talk[sc.id] || 0) <= 1 && sc.id === 's1';
+    const visits = S.talk[sc.id] || 0;
+    const hint = visits <= 1 && !react
+      ? (sc.id === 's1' ? '💡 ことばをタップすると、手帳に意味をメモできるよ。ちがう場面で2回つじつまが合うと「解読」できる！' : sc.hintText)
+      : null;
+    const extras = [];
+    if (sc.needDrops) extras.push(`聞きとり ${Math.min(dropsResolved(sc), sc.needDrops)} / ${sc.needDrops}`);
+    if (sc.judge) extras.push(`ウソを見やぶった ${Math.min(caught(sc), sc.needCatch)} / ${sc.needCatch}`);
+    const total = sc.keys.length + (sc.needDrops || 0) + (sc.needCatch || 0);
+    const got = progress + Math.min(dropsResolved(sc), sc.needDrops || 0) + Math.min(caught(sc), sc.needCatch || 0);
+
+    // まちがえた判定は、もう一度聞いたときにやり直せる
+    const judging = sc.judge && !react && !['caught', 'trusted'].includes(S.judged[lineKey]);
+    const judge = (sayLie) => {
+      const truth = sc.lines[S._lastLine].truth;
+      const kind = truth === false ? (sayLie ? 'caught' : 'fooled') : (sayLie ? 'accused' : 'trusted');
+      S.judged[lineKey] = kind;
+      S._react = { scene: sc.id, kind, key: `${sc.id}:r-${kind}-${S._lastLine}` };
+      S._curKey = S._react.key;
+      if (kind === 'caught') { Snd.sfx('decode'); FX.burst(document.querySelector('.stage')); toast('ウソを見やぶった！', 'gold'); }
+      $app.innerHTML = '';
+      renderTalk(step, true);
+      speak(sc.reactions[kind], sc.char);
+    };
+
     $app.append(el('div', { class: 'screen' }, header(),
-      stage({ chars: charsFor(sc.id), speaker: sc.char, line, sceneId: sc.id }),
+      stage({ chars: charsFor(sc.id), speaker: sc.char, line, lineKey, sceneId: sc.id }),
       el('div', { class: 'panel' },
-        firstTime ? el('p', { class: 'hint' }, '💡 ことばをタップすると、手帳に意味をメモできるよ。ちがう場面で2回つじつまが合うと「解読」できる！') : null,
-        el('div', { class: 'meter' }, `この子のことば：${progress} / ${sc.keys.length} 解読`,
-          el('div', { class: 'bar' }, el('i', { style: `width:${(progress / sc.keys.length) * 100}%` }))),
-        el('div', { class: 'actions' },
-          el('button', { class: 'btn', onclick: () => { $app.innerHTML = ''; renderTalk(step, true); talk(line, sc.char); } }, '🔁 もう一回聞く'),
-          done
-            ? el('button', { class: 'btn primary pulse', onclick: next }, `${CHARS[sc.char].name}が、なにか言いたそう…`)
-            : el('button', { class: 'btn primary', onclick: () => { $app.innerHTML = ''; renderTalk(step); } }, '💬 話しかける')))));
+        hint ? el('p', { class: 'hint' }, hint) : null,
+        el('div', { class: 'meter' }, `この子のことば：${progress} / ${sc.keys.length} 解読`, extras.length ? '　・　' + extras.join('　・　') : '',
+          el('div', { class: 'bar' }, el('i', { style: `width:${(got / total) * 100}%` }))),
+        judging
+          ? el('div', { class: 'actions judge' },
+            el('button', { class: 'btn', onclick: () => talk(line, sc.char) }, '🔁'),
+            el('button', { class: 'btn truth', onclick: () => judge(false) }, '⭕ ほんと'),
+            el('button', { class: 'btn primary lie', onclick: () => judge(true) }, '❌ ウソだ！'))
+          : el('div', { class: 'actions' },
+            el('button', { class: 'btn', onclick: () => { $app.innerHTML = ''; renderTalk(step, true); talk(line, sc.char); } }, '🔁 もう一回聞く'),
+            done
+              ? el('button', { class: 'btn primary pulse', onclick: next }, `${CHARS[sc.char].name}が、なにか言いたそう…`)
+              : el('button', { class: 'btn primary', onclick: () => { $app.innerHTML = ''; renderTalk(step); } }, '💬 話しかける')))));
   }
 
   function renderTeach(step) {
@@ -349,10 +423,10 @@
 
     const seqView = el('div', { class: 'seq' }, st.seq.length
       ? st.seq.map((id, i) => el('button', { class: 'chip st-' + statusOf(id), onclick: () => { st.seq.splice(i, 1); st.result = null; rerender(); } },
-        el('span', { class: 'snd' }, lang[id]), el('span', { class: 'gs' }, S.guess[id] ? CARD[S.guess[id]].icon : '・')))
+        el('span', { class: 'snd' }, snd(id)), el('span', { class: 'gs' }, S.guess[id] ? CARD[S.guess[id]].icon : '・')))
       : el('span', { class: 'placeholder' }, '下のことばをタップして、文をつくろう'));
-    const tileView = el('div', { class: 'tiles' }, tiles.map((id) => el('button', { class: 'chip st-' + statusOf(id), onclick: () => { if (st.seq.length < 6) { st.seq.push(id); st.result = null; rerender(); } } },
-      el('span', { class: 'snd' }, lang[id]), el('span', { class: 'gs' }, CARD[S.guess[id]].icon))));
+    const tileView = el('div', { class: 'tiles' }, tiles.map((id) => el('button', { class: 'chip st-' + statusOf(id), onclick: () => { if (st.seq.length < 8) { st.seq.push(id); st.result = null; rerender(); } } },
+      el('span', { class: 'snd' }, snd(id)), el('span', { class: 'gs' }, CARD[S.guess[id]].icon))));
 
     function rerender() { $app.innerHTML = ''; renderBuild(step, st); }
     function say() {
@@ -362,17 +436,12 @@
       const s = st.seq;
       let likeRun = false;
       for (let i = 0; i + 1 < s.length; i++) if (s[i] === 'like' && s[i + 1] === 'like') likeRun = true;
-      const hasLike = s.includes('like');
+      const kind = likeRun ? (s.includes('friend') ? 'best' : 'great') : s.includes('like') ? 'good' : 'confused';
       setTimeout(() => {
-        if (likeRun) {
-          st.result = { kind: 'great', speaker: 'piyo', emo: 'love', line: { w: ['you', 'like', 'like'], emo: 'love', gesture: 'しろもちといっしょに、あなたにとびついてきた！' } };
-          babble(lineText(st.result.line), CHARS.piyo.voice); Snd.sfx('fanfare'); setTimeout(() => FX.burst(document.querySelector('.stage')), 80);
-        } else if (hasLike) {
-          st.result = { kind: 'good', speaker: 'shiromochi', emo: 'happy', line: { w: ['me', 'you', 'like'], emo: 'happy', gesture: 'うれしそう。でも、もっと気持ちをこめられる気がする…' } };
-          babble(lineText(st.result.line), CHARS.shiromochi.voice);
-        } else {
-          st.result = { kind: 'confused', speaker: 'shiromochi', emo: 'confused', line: { w: [], emo: 'confused', gesture: 'ふたりそろって、首をかしげている' } };
-        }
+        const r = FINALE.replies[kind];
+        st.result = { kind, speaker: r.speaker, emo: r.line.emo, line: r.line };
+        if (r.line.w.length) babble(lineText(r.line), CHARS[r.speaker].voice);
+        if (kind === 'best' || kind === 'great') { Snd.sfx('fanfare'); setTimeout(() => FX.burst(document.querySelector('.stage')), 80); }
         hear(st.result.line, 'f:resp');
         rerender();
       }, 500);
@@ -385,8 +454,8 @@
         seqView,
         resp
           ? el('div', { class: 'actions' },
-            resp.kind === 'great'
-              ? el('button', { class: 'btn primary pulse', onclick: () => finish('great') }, 'エンディングへ ▶')
+            resp.kind === 'great' || resp.kind === 'best'
+              ? el('button', { class: 'btn primary pulse', onclick: () => finish(resp.kind) }, 'エンディングへ ▶')
               : [el('button', { class: 'btn', onclick: () => { st.result = null; rerender(); } }, 'もう一度言う'),
                 resp.kind === 'good' ? el('button', { class: 'btn primary', onclick: () => finish('good') }, 'これでおわる') : null])
           : [tileView, el('div', { class: 'actions' },
@@ -396,17 +465,20 @@
 
   function renderResult() {
     Snd.bgm('finale');
-    const great = S.ending && S.ending.kind === 'great';
+    const kind = S.ending && S.ending.kind;
+    const great = kind === 'great' || kind === 'best';
+    const tw = (k) => S.taught[k] || '？';
     const rows = MEANINGS.filter((m) => S.heard[m.id]).map((m) => el('tr', { class: S.confirmed[m.id] ? 'ok' : '' },
-      el('td', { class: 'snd' }, lang[m.id]),
+      el('td', { class: 'snd' }, snd(m.id)),
       el('td', null, `${CARD[m.id].icon} ${CARD[m.id].label}`),
       el('td', null, S.confirmed[m.id] ? '解読！' : S.guess[m.id] ? (S.guess[m.id] === m.id ? 'おしい' : `${CARD[S.guess[m.id]].icon}と思ってた`) : '—')));
     $app.append(el('div', { class: 'result-screen' },
-      el('h1', null, great ? 'だいすき、伝わった！' : 'おしまい'),
-      el('div', { class: 'lineup' }, ['shiromochi', 'piyo'].map((id) => el('img', { class: great ? 'hop' : '', src: CHARS[id].img, alt: CHARS[id].name }))),
+      el('h1', null, kind === 'best' ? 'みんな、ともだち！' : great ? 'だいすき、伝わった！' : 'おしまい'),
+      el('div', { class: 'lineup all' }, Object.keys(CHARS).map((id) => el('img', { class: great ? 'hop' : '', src: CHARS[id].img, alt: CHARS[id].name }))),
       el('p', { class: 'ending' }, great
-        ? `しろもちは「${S.taught.t1 || '？'}」を、ぴよは「${S.taught.t2 || '？'}」を覚えて、島じゅうに広めているらしい。`
-        : '気持ちは、ちょっとだけ伝わったみたい。ふたりは、あなたにまた会いたそうにしている。'),
+        ? `それから島では、「${tw('t1')}」を食べて、「${tw('t2')}」をだいすきと言い、「${tw('t3')}」をほっぺにしまい、「${tw('t4')}」の夢を見て、「${tw('t5')}」をいやがり、「${tw('t6')}」をながめ、「${tw('t7')}」で遊ぶのがはやっているらしい。`
+          + (kind === 'best' ? '\nみんなは、あなたのことを「ともだち」とよんでいる。' : '')
+        : '気持ちは、ちょっとだけ伝わったみたい。みんなは、あなたにまた会いたそうにしている。'),
       el('div', { class: 'stats' }, el('b', null, `${confirmedCount()} / ${MEANINGS.length}`), ' 語を解読'),
       el('table', { class: 'dict' }, el('thead', null, el('tr', null, el('th', null, 'ぽこ語'), el('th', null, 'いみ'), el('th', null, 'あなた'))), el('tbody', null, rows)),
       el('p', { class: 'note' }, `この島のコード：${S.code}（友だちに送ると、同じぽこ語で遊べるよ）`),
@@ -437,7 +509,7 @@
         const line = step.type === 'teach' ? sceneById(step.scene).teach.ask : step.line;
         if (!line) return;
         w.innerHTML = '';
-        line.w.forEach((x) => w.append(chip(x)));
+        line.w.forEach((x, i) => w.append(chip(x, S._curKey, i)));
         if (line.q) w.append(el('span', { class: 'q' }, '？'));
       });
       const hud = document.querySelector('.hud');
@@ -449,19 +521,21 @@
     // その単語を聞いた場面を、手がかりとして一覧にする
     const out = [];
     for (const key of S.heard[id] || []) {
-      const [sid, idx] = key.split(':');
+      const [sid, idx0] = key.split(':');
+      const idx = (idx0 || '').split('#')[0];
       let line = null; let who = null;
       const sc = sceneById(sid);
       if (sc) {
         if (idx === 'ask') line = sc.teach.ask;
         else if (idx === 'reply') line = sc.teach.reply;
+        else if (idx.startsWith('r-')) line = sc.reactions[idx.split('-')[1]];
         else line = sc.lines[+idx];
         who = CHARS[sc.char].name;
       } else if (sid === 'f' && idx !== 'resp') {
         line = FINALE.lines[+idx];
         who = line && CHARS[line.char].name;
       }
-      if (line) out.push({ text: lineText(line), gesture: line.gesture, bubble: line.bubble, who });
+      if (line) out.push({ text: lineText(line, key.split('#')[0]), gesture: line.gesture, bubble: line.bubble, who });
     }
     return out;
   }
@@ -478,7 +552,7 @@
       onclick: () => { Snd.sfx('pick'); S.guess[id] = c.id; checkConfirm(); close(); },
     }, el('span', { class: 'ic' }, c.icon), el('span', { class: 'lb' }, c.label))));
     close = modal(el('div', null,
-      el('h2', null, `「${lang[id]}」って、どういう意味？`),
+      el('h2', null, `「${snd(id)}」って、どういう意味？`),
       confirmed ? el('p', { class: 'ok-note' }, `解読ずみ：${CARD[id].icon} ${CARD[id].label}`) : null,
       st === 'bad' ? el('p', { class: 'bad-note' }, '？ この意味だと、つじつまが合わない場面があるみたい…') : null,
       el('div', { class: 'ctx' }, el('h3', null, `聞いた場面（${ctx.length}）`),
@@ -487,6 +561,33 @@
           c.gesture ? el('div', { class: 'ctx-g' }, `（${c.gesture}）`) : null))),
       confirmed ? null : [grid, el('button', { class: 'btn small', onclick: () => { delete S.guess[id]; save(); close(); } }, 'わからない（メモを消す）')]),
     () => { if (fromBook) openNotebook(); else refreshAfterModal(); });
+  }
+
+  // ごろりの「…」の単語：知っている言葉のどれかを当てる
+  function openDropPicker(id, rkey) {
+    const ids = MEANINGS.map((m) => m.id).filter((x) => S.heard[x] && !SUFFIXES.has(x));
+    let close;
+    close = modal(el('div', null,
+      el('h2', null, `「${partial(id)}」は、どの言葉？`),
+      el('p', { class: 'sub2' }, '声がとぎれて、最初の音しか聞こえなかった。知っている言葉から選ぼう。'),
+      el('div', { class: 'tiles drop-pick' }, ids.map((x) => el('button', {
+        class: 'chip st-' + statusOf(x),
+        onclick: () => {
+          if (x === id) {
+            S.resolved[rkey] = true;
+            const arr = (S.heard[id] = S.heard[id] || []);
+            if (!arr.includes(rkey)) arr.push(rkey);
+            Snd.sfx('pick');
+            toast(`聞きとれた！「${lang[id]}」だ`, 'gold');
+            checkConfirm();
+            close();
+          } else {
+            Snd.sfx('page');
+            toast('ちがうみたい…');
+          }
+        },
+      }, el('span', { class: 'snd' }, lang[x]), el('span', { class: 'gs' }, S.guess[x] ? CARD[S.guess[x]].icon : '・'))))),
+    refreshAfterModal);
   }
 
   function openNotebook() {
@@ -502,7 +603,7 @@
         const st = statusOf(id);
         const g = S.guess[id];
         return el('button', { class: 'book-row st-' + st, onclick: () => { close(); openPicker(id, true); } },
-          el('span', { class: 'snd' }, lang[id]),
+          el('span', { class: 'snd' }, snd(id)),
           el('span', { class: 'mean' }, st === 'ok' ? `${CARD[id].icon} ${CARD[id].label}` : g ? `${CARD[g].icon} ${CARD[g].label}？` : '……'),
           el('span', { class: 'badge' }, st === 'ok' ? '解読' : st === 'bad' ? '？' : `${(S.heard[id] || []).length}回`));
       })) : el('p', null, 'まだ、なにも聞いていない。'),

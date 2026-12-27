@@ -7,6 +7,7 @@
   const SYL = ['ぱ', 'ぴ', 'ぷ', 'ぺ', 'ぽ', 'ま', 'み', 'む', 'め', 'も',
     'な', 'に', 'ぬ', 'の', 'ら', 'り', 'ろ', 'ふ', 'ほ', 'ぴゅ', 'みゅ', 'にゅ', 'ぷぅ', 'ぽん', 'みん'];
   const VERB_END = ['る', 'ぬ', 'りゅ'];
+  const SUFFIX = ['ぴ', 'む', 'ふ', 'ぽ', 'に', 'りゅ', 'みゅ', 'ぺ', 'ぱ', 'の'];
 
   // 実在する日本語・まぎらわしい言葉（完全一致で除外）
   const NG = new Set(['まま', 'ぱぱ', 'もも', 'なに', 'みみ', 'のむ', 'ふむ', 'まめ', 'なみ', 'ぬの', 'もり',
@@ -62,6 +63,7 @@
     switch (shape) {
       case 'greet': return [pick(SYL), pick(SYL), pick(SYL)];
       case 'func': return [pick(SYL)];
+      case 'suffix': return [pick(SUFFIX)]; // 語尾（感情）
       case 'verb': return [pick(SYL), pick(VERB_END)];
       default: return [pick(SYL), pick(SYL)]; // noun / adj
     }
@@ -71,7 +73,7 @@
   function generate(code, meanings) {
     const rand = mulberry32(hashStr('pokogo:' + code));
     const made = [];
-    const dict = {};
+    const dict = { _syl: {} };
     for (const m of meanings) {
       let w;
       for (let tries = 0; tries < 500; tries++) {
@@ -79,17 +81,15 @@
         const str = cand.join('');
         if (NG.has(str)) continue;
         if (cand.some((x, i) => i > 0 && x === cand[i - 1])) continue; // 繰り返し（強調）と紛れないように
-        if (made.some((x) => tooSimilar(x, cand))) continue;
+        // 動詞どうしは語尾がそろう（品詞の手がかり）ので、頭の音がちがえばよい
+        if (made.some((x, k) => (m.shape === 'verb' && meanings[k].shape === 'verb' ? x[0] === cand[0] : tooSimilar(x, cand)))) continue;
         w = cand; break;
       }
+      if (!w) throw new Error('ぽこ語を作れませんでした: ' + m.id);
       made.push(w);
       dict[m.id] = w.join('');
+      dict._syl[m.id] = w;
     }
-    // 感情語尾・否定（MVPでは未使用。場面3以降で使う）
-    const suffixPool = ['ぴ', 'む', 'ふ', 'ぽ', 'に', 'りゅ', 'みゅ'];
-    const shuffled = suffixPool.slice().sort(() => rand() - 0.5);
-    dict._suffix = { happy: shuffled[0], angry: shuffled[1], sleepy: shuffled[2] };
-    dict._neg = shuffled[3];
     return dict;
   }
 

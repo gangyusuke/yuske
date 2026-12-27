@@ -79,6 +79,11 @@
       title: { root: 293.66, bpm: 84, density: 0.45 },
       s1: { root: 261.63, bpm: 80, density: 0.4 },
       s2: { root: 329.63, bpm: 100, density: 0.6 },
+      s3: { root: 246.94, bpm: 108, density: 0.55 },
+      s4: { root: 220.0, bpm: 64, density: 0.3 },
+      s5: { root: 392.0, bpm: 88, density: 0.4 },
+      s6: { root: 207.65, bpm: 72, density: 0.35 },
+      s7: { root: 293.66, bpm: 124, density: 0.7 },
       finale: { root: 349.23, bpm: 112, density: 0.7 },
     },
     bgm(scene) {
@@ -121,20 +126,48 @@
     return d;
   }
 
+  const SCENE_LOOK = { s1: 'beach', s2: 'hill', s3: 'forest', s4: 'cove', s5: 'garden', s6: 'night', s7: 'meadow', finale: 'festival' };
+
   function scenery(scene) {
-    const s = div('scenery sc-' + (scene === 's2' ? 'hill' : scene === 'finale' ? 'festival' : 'beach'));
+    const look = SCENE_LOOK[scene] || 'beach';
+    const s = div('scenery sc-' + look);
     const add = (...xs) => xs.forEach((x) => s.append(x));
-    if (scene === 's2') {
+    const flowers = (n, colors, top) => {
+      for (let i = 0; i < n; i++) {
+        add(div('flower', `left:${(i * 37) % 96 + 2}%;bottom:${(i * 23) % top + 4}%;--c:${colors[i % colors.length]};--dl:${(i % 5) * 0.4}s`));
+      }
+    };
+    const stars = (n, top) => {
+      for (let i = 0; i < n; i++) add(div('star', `left:${(i * 41) % 94 + 3}%;top:${(i * 17) % top + 3}%;--dl:${(i % 4) * 0.7}s`));
+    };
+    if (look === 'hill') {
       add(div('sun', 'top:30%;right:10%'),
         div('cloud', 'top:34%;--d:46s;--o:-10s'), div('cloud small', 'top:44%;--d:60s;--o:-35s'),
         div('hill back'), div('hill front'));
-      const colors = ['#ff9fb7', '#fff', '#ffd56b', '#b9a2ff'];
-      for (let i = 0; i < 14; i++) {
-        add(div('flower', `left:${(i * 37) % 96 + 2}%;bottom:${(i * 23) % 26 + 4}%;--c:${colors[i % 4]};--dl:${(i % 5) * 0.4}s`));
-      }
-    } else if (scene === 'finale') {
+      flowers(14, ['#ff9fb7', '#fff', '#ffd56b', '#b9a2ff'], 26);
+    } else if (look === 'forest') {
+      add(div('beam', 'left:20%'), div('beam', 'left:62%;--dl:2s'));
+      for (let i = 0; i < 6; i++) add(div('tree', `left:${i * 18 - 6}%;--s:${0.8 + (i % 3) * 0.2};--c:${['#6fbf73', '#5aa863', '#7fcf85'][i % 3]}`));
+      add(div('ground forest-floor'));
+      for (let i = 0; i < 6; i++) add(div('leaf', `left:${(i * 29) % 90 + 4}%;--d:${7 + (i % 3) * 2}s;--dl:${i * 1.3}s`));
+    } else if (look === 'cove') {
+      stars(12, 30);
+      add(div('moon', 'top:30%;right:14%'), div('sea night'), div('sand'));
+    } else if (look === 'garden') {
+      add(div('sun soft', 'top:30%;left:12%'), div('cloud', 'top:38%;--d:55s;--o:-20s'), div('hill back pink'), div('hill front pink'));
+      flowers(22, ['#ff9fb7', '#ffc4d6', '#fff', '#ffb0e0', '#ffd56b'], 34);
+      for (let i = 0; i < 3; i++) add(div('butterfly', `top:${40 + i * 12}%;--d:${9 + i * 3}s;--dl:${-i * 3}s`));
+    } else if (look === 'night') {
+      stars(22, 50);
+      add(div('moon big', 'top:28%;left:12%'), div('rock'));
+    } else if (look === 'meadow') {
+      add(div('sun', 'top:30%;right:12%'),
+        div('cloud', 'top:34%;--d:40s;--o:-12s'), div('cloud small', 'top:42%;--d:52s;--o:-30s'),
+        div('ground grass'), div('stump', 'left:10%'), div('stump', 'right:8%;--s:.8'));
+      flowers(8, ['#fff', '#ffd56b'], 20);
+    } else if (look === 'festival') {
       add(div('sun setting'));
-      for (let i = 0; i < 10; i++) add(div('star', `left:${(i * 41) % 94 + 3}%;top:${(i * 17) % 28 + 3}%;--dl:${(i % 4) * 0.7}s`));
+      stars(10, 28);
       add(div('sea dusk'), div('sand'), div('bunting'));
       for (let i = 0; i < 4; i++) add(div('lantern', `left:${12 + i * 25}%;--dl:${i * 0.5}s`));
     } else {
