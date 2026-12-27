@@ -32,7 +32,7 @@
 
   // ---------- 状態 ----------
   function newState(code) {
-    return { v: 1, code, screen: 'game', step: 0, talk: {}, heard: {}, guess: {}, confirmed: {}, taught: {}, resolved: {}, judged: {}, memo: '', ending: null };
+    return { v: 1, code, screen: 'game', step: 0, talk: {}, heard: {}, guess: {}, confirmed: {}, taught: {}, resolved: {}, judged: {}, seen: {}, memo: '', ending: null };
   }
   function save() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* ignore */ }
@@ -305,21 +305,25 @@
     if (ln.w.some((w) => typeof w === 'string' && sc.keys.includes(w) && !S.confirmed[w])) return true;
     if (sc.needDrops && dropsResolved(sc) < sc.needDrops && ln.w.some((w, i) => w.d && partial(w.d) && !S.resolved[`${key}#${i}`])) return true;
     if (sc.judge && caught(sc) < sc.needCatch && ln.truth === false && S.judged[key] !== 'caught') return true;
-    if (sc.judge && !['caught', 'trusted'].includes(S.judged[key])) return true;
     return false;
   }
 
+  // 次のセリフ：まだ聞いていない「役に立つ」セリフを順番どおりに。役に立たないセリフは飛ばす
   function pickTalkLine(sc) {
-    const i = S.talk[sc.id] || 0;
-    if (i < sc.lines.length) { S.talk[sc.id] = i + 1; return i; }
-    // 一巡したら、まだ役に立つセリフを優先
+    const n = S.talk[sc.id] || 0;
+    S.talk[sc.id] = n + 1;
+    S.seen = S.seen || {};
+    const seen = (S.seen[sc.id] = S.seen[sc.id] || []);
     const all = sc.lines.map((l, idx) => idx);
-    const cands = all.filter((idx) => lineUseful(sc, idx));
-    const pool = cands.length ? cands : all;
-    const choices = pool.filter((x) => x !== S._lastLine);
-    const from = choices.length ? choices : pool;
-    S.talk[sc.id] = i + 1;
-    return from[Math.floor(Math.random() * from.length)];
+    const useful = all.filter((idx) => lineUseful(sc, idx));
+    let pick = n === 0 ? 0 : useful.find((idx) => !seen.includes(idx));
+    if (pick == null) {
+      const pool = (useful.length ? useful : all).filter((x) => x !== S._lastLine);
+      const from = pool.length ? pool : all;
+      pick = from[Math.floor(Math.random() * from.length)];
+    }
+    if (!seen.includes(pick)) seen.push(pick);
+    return pick;
   }
 
   function renderTalk(step, keepLine) {
@@ -546,9 +550,9 @@
     const ctx = contextsFor(id);
     const st = statusOf(id);
     let close;
-    const grid = el('div', { class: 'cards' }, CARDS.map((c) => el('button', {
+    // 解読ずみの単語のカードは候補から外す（選ぶ枚数がだんだん減っていく）
+    const grid = el('div', { class: 'cards' }, CARDS.filter((c) => !usedByConfirmed.has(c.id) || c.id === id).map((c) => el('button', {
       class: 'card' + (S.guess[id] === c.id ? ' sel' : ''),
-      disabled: confirmed || (usedByConfirmed.has(c.id) && c.id !== id) ? true : null,
       onclick: () => { Snd.sfx('pick'); S.guess[id] = c.id; checkConfirm(); close(); },
     }, el('span', { class: 'ic' }, c.icon), el('span', { class: 'lb' }, c.label))));
     close = modal(el('div', null,

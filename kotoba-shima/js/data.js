@@ -95,18 +95,17 @@
       id: 's1',
       char: 'shiromochi',
       intro: [
-        '……波の音。',
-        '気がつくと、知らない島の浜辺にいた。',
+        '……波の音。気がつくと、知らない島の浜辺にいた。',
         'なにか白くて、ふわふわしたものが近づいてくる。',
       ],
-      keys: ['hello', 'me', 'you', 'apple', 'food', 'eat'],
+      keys: ['hello', 'me', 'apple', 'eat'], // 必須。ほかの単語はボーナス（解読しなくても先へ進める）
       lines: [
         { w: ['hello'], emo: 'surprised', gesture: 'あなたを見つけて、手をふっている' },
         { w: ['hello', 'you'], emo: 'happy', gesture: 'あなたを指さしている' },
         { w: ['me', 'apple', 'eat'], emo: 'happy', bubble: '🍎', gesture: '自分を指さしてから、りんごをかじった' },
+        { w: ['me', 'food', 'eat'], emo: 'love', bubble: '🍰', gesture: '自分の胸に手をあてて、ケーキを思いうかべ、うっとりしている' },
         { w: ['apple', 'food'], emo: 'curious', bubble: '🍎 → 🍙🍞🍰', gesture: 'りんごを見せたあと、いろんな食べ物を思いうかべている' },
         { w: ['you', 'food', 'eat'], q: true, emo: 'curious', bubble: '🍞', gesture: 'あなたにパンを差し出している' },
-        { w: ['me', 'food', 'eat'], emo: 'love', bubble: '🍰', gesture: '自分の胸に手をあてて、ケーキを思いうかべ、うっとりしている' },
         { w: ['you', 'apple'], q: true, emo: 'curious', bubble: '🍎', gesture: 'あなたに、りんごを差し出している' },
       ],
       teach: {
@@ -124,7 +123,7 @@
         'しろもちに手をひかれて、丘の上へ。',
         '黄色い子が、ひなたぼっこをしている。',
       ],
-      keys: ['like', 'sun', 'song', 'sing'],
+      keys: ['like', 'sun', 'song'],
       lines: [
         { w: ['hello'], emo: 'happy', gesture: 'ぴょんと跳ねて、あいさつ' },
         { w: ['sun', 'like'], emo: 'happy', bubble: '☀️', gesture: 'おひさまを見上げて、にこにこしている' },
@@ -150,7 +149,7 @@
         'ぴよのあとについて、森のほうへ。',
         '木の根もとで、だれかがプンプンしている。',
       ],
-      keys: ['seed', 'give', 'angry', 'happy'],
+      keys: ['seed', 'angry', 'happy'],
       hintText: '💡 ことばのおしりに、小さな音がくっついている…？',
       lines: [
         { w: ['hello', 'angry'], emo: 'angry', gesture: 'ほっぺをふくらませて、ぷいっとそっぽを向いた' },
@@ -177,9 +176,9 @@
         '日がしずんで、入り江の浜へ。',
         '青くて大きな子が、ごろんと寝そべっている。',
       ],
-      keys: ['sleep', 'sleepy', 'moon', 'water'],
-      needDrops: 2,
-      hintText: '💡 ねむそうで、声がとぎれとぎれ。「…」の単語をタップして、どの言葉か聞きとってみよう。',
+      keys: ['sleep', 'moon'],
+      needDrops: 1,
+      hintText: '💡 ねむそうで、声がとぎれとぎれ。「…」の単語をタップして、どの言葉か聞きとってみよう。1つ聞きとれたらクリア！',
       lines: [
         { w: [{ d: 'hello' }, 'sleepy'], emo: 'sleepy', gesture: '寝ころんだまま、目だけでこっちを見た' },
         { w: ['me', 'sleep', 'sleepy'], emo: 'sleepy', bubble: '💤', gesture: '大きなあくびをした' },
@@ -205,7 +204,7 @@
         '夜が明けた。花ばたけを歩いていると、',
         'ピンクの耳が、花のかげからのぞいている。',
       ],
-      keys: ['neg', 'flower', 'friend'],
+      keys: ['neg', 'friend'],
       hintText: '💡 はずかしがりやで、少ししかしゃべらない。話しかけるうちに、だんだん長くしゃべってくれるかも。',
       lines: [
         { w: ['hello'], emo: 'shy', gesture: '花のかげから、ちらっと顔を出した' },
@@ -232,7 +231,7 @@
         'その夜。岩の上に、月のしっぽの黒ねこがいた。',
         '昼間には、どこをさがしても見つからなかった子だ。',
       ],
-      keys: ['star', 'see', 'bye'],
+      keys: ['star', 'see'],
       hintText: '💡 知っている言葉なのに、なんだか意味がとりにくい…。ならび方をよく見てみよう。',
       // よるは、ほかの子と逆の順番でしゃべる（動詞 → 目的語 → 主語）
       lines: [
@@ -260,10 +259,10 @@
         '朝。原っぱに出ると、',
         '緑の子が、ものすごいいきおいで走ってきた！',
       ],
-      keys: ['lie', 'play'],
+      keys: ['lie'],
       judge: true,
-      needCatch: 3,
-      hintText: '💡 たぬまるは、ときどきウソをつくらしい。言っていることと、していることを見くらべよう。',
+      needCatch: 2,
+      hintText: '💡 たぬまるは、ときどきウソをつくらしい。言っていることと、していることを見くらべよう。2回見やぶったらクリア！',
       lines: [
         { w: ['hello', 'me', 'friend'], truth: true, emo: 'happy', gesture: 'にかっと笑って、肩を組んできた' },
         { w: ['me', 'apple', 'neg', 'like'], truth: false, emo: 'happy', bubble: '🍎', gesture: 'りんごを両手に3つもかかえている' },
@@ -291,8 +290,7 @@
 
   const FINALE = {
     intro: [
-      '夕方。',
-      '浜辺に、島のみんながあつまってきた。',
+      '夕方。浜辺に、島のみんながあつまってきた。',
       'あなたのために、お祭りをひらいてくれるらしい。',
     ],
     lines: [
