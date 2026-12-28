@@ -32,7 +32,7 @@
 
   // ---------- 状態 ----------
   function newState(code) {
-    return { v: 1, code, screen: 'game', step: 0, talk: {}, heard: {}, guess: {}, confirmed: {}, taught: {}, resolved: {}, judged: {}, seen: {}, memo: '', ending: null };
+    return { v: 1, code, screen: 'game', step: 0, talk: {}, heard: {}, guess: {}, confirmed: {}, taught: {}, resolved: {}, judged: {}, seen: {}, memo: '', ending: null, tut: tutorialDone() ? -1 : 0 };
   }
   function save() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* ignore */ }
@@ -99,6 +99,11 @@
     if (!list.length) return;
     Snd.sfx('decode');
     FX.burst(document.querySelector('.stage'));
+    if (tutOn() && S.tut < 3) {
+      setTut(3);
+      const step = flow[S.step];
+      if (step && step.type === 'talk') tutorialTalk(sceneById(step.scene), sceneDone(sceneById(step.scene)));
+    }
     list.forEach((d, i) => setTimeout(() => decodeBanner(d), i * 500));
   }
   function decodeBanner(d) {
@@ -125,9 +130,95 @@
     setTimeout(() => t.remove(), 2700);
   }
 
+  // ---------- チュートリアル ----------
+  // S.tut：-1 = なし／0 = 単語をタップ／1 = カードを選ぶ／2 = 話しかける／3 = 手帳／4 = メーター／5 = 先へ進む／6 = 教えたあと
+  const TUT_KEY = 'kotoba-shima-tutorial-done';
+  function tutorialDone() { try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return false; } }
+  function markTutorialDone(flag) { try { if (flag === false) localStorage.removeItem(TUT_KEY); else localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* ignore */ } }
+  const tutOn = () => S && S.tut != null && S.tut >= 0;
+
+  let coachEl = null; let coachRing = null; let coachToken = 0;
+  function clearCoach() {
+    coachToken++;
+    if (coachEl) coachEl.remove();
+    if (coachRing) coachRing.classList.remove('coach-ring');
+    coachEl = null; coachRing = null;
+  }
+  function skipTutorial() {
+    S.tut = -1; markTutorialDone(); save(); clearCoach();
+    toast('チュートリアルをとばしました。「？」でいつでも、あそびかたを見られます');
+  }
+  // sel の場所を光らせて、吹き出しで説明する。ok を渡すと「わかった」ボタンが出る
+  function coach(sel, text, opts = {}) {
+    clearCoach();
+    const token = coachToken;
+    setTimeout(() => {
+      if (token !== coachToken) return;
+      const t = document.querySelector(sel);
+      if (!t) return;
+      t.classList.add('coach-ring');
+      coachRing = t;
+      const r = t.getBoundingClientRect();
+      const below = r.top + r.height / 2 < innerHeight * 0.5;
+      const bw = Math.min(320, innerWidth - 24);
+      const left = Math.max(12, Math.min(innerWidth - bw - 12, r.left + r.width / 2 - bw / 2));
+      const b = el('div', { class: 'coach ' + (below ? 'below' : 'above'), role: 'dialog', 'aria-live': 'polite' },
+        el('p', null, text),
+        el('div', { class: 'coach-row' },
+          el('button', { class: 'coach-skip', onclick: skipTutorial }, 'チュートリアルをとばす'),
+          opts.ok ? el('button', { class: 'btn small primary', onclick: () => { clearCoach(); opts.ok(); } }, 'わかった') : null));
+      b.style.width = bw + 'px';
+      b.style.left = left + 'px';
+      b.style.setProperty('--ax', Math.max(18, Math.min(bw - 18, r.left + r.width / 2 - left)) + 'px');
+      if (below) b.style.top = (r.bottom + 14) + 'px';
+      else b.style.bottom = (innerHeight - r.top + 14) + 'px';
+      document.body.append(b);
+      coachEl = b;
+    }, opts.delay != null ? opts.delay : 450);
+  }
+  function setTut(n) { S.tut = n; save(); }
+
+  // しろもちの場面での案内
+  function tutorialTalk(sc, done) {
+    if (!tutOn() || sc.id !== 's1') return;
+    if (S.tut <= 1) {
+      coach('.speech .chip:not(.taught)', 'しろもちがしゃべった！ これは「ぽこ語」。まずは、ことばをタップしてみよう。');
+    } else if (S.tut === 2) {
+      coach('.actions .btn.primary', 'メモできた！ 同じことばを、ちがう場面でも聞いてみよう。つじつまが合えば「解読」になるよ。「話しかける」をタップ！');
+    } else if (S.tut === 3) {
+      coach('.book-btn', '解読できた！ 解読したことばは金色になって、手帳にたまるよ。まちがったメモには「？」がつくので、手帳で直そう。',
+        { ok: () => { setTut(4); tutorialTalk(sc, sceneDone(sc)); }, delay: 2300 });
+    } else if (S.tut === 4) {
+      coach('.meter', 'この子のことばを全部解読すると、先に進めるよ。わからないことばは、何度でも話しかけて手がかりを集めよう。',
+        { ok: () => { setTut(5); tutorialTalk(sc, sceneDone(sc)); } });
+    } else if (S.tut === 5 && done) {
+      coach('.actions .btn.pulse', 'ぜんぶ解読できた！ しろもちが、何か言いたそうにしているよ。');
+    }
+  }
+
+  function openHowto() {
+    const steps = [
+      ['👂', '聞く', 'キャラは「ぽこ語」でしゃべる。しぐさや💭（思いうかべているもの）が手がかり。'],
+      ['👆', 'メモする', 'ことばをタップして、意味だと思う絵カードを選ぶ。'],
+      ['✨', '解読する', 'ちがう場面で2回つじつまが合うと、金色になって「解読」。合わないと「？」がつく。'],
+      ['💬', '教える', 'ことばを全部解読すると、こんどはあなたが言葉を教える番。あとでキャラが使ってくれる。'],
+      ['🔍', 'ルールに気づく', 'キャラごとに、しゃべり方のクセ（文法）がちがう。気づいたことは手帳にメモしよう。'],
+      ['📣', '伝える', '最後は、覚えたぽこ語を並べて、みんなに気持ちを伝えよう。'],
+    ];
+    modal(el('div', { class: 'howto' },
+      el('h2', null, 'あそびかた'),
+      el('ol', { class: 'howto-list' }, steps.map(([ic, t, d]) => el('li', null,
+        el('span', { class: 'hw-ic' }, ic),
+        el('div', null, el('b', null, t), el('p', null, d))))),
+      el('p', { class: 'sub2' }, 'ぽこ語の音は、島ごとにちがう。島コードを友だちに送ると、同じ島で遊べるよ。'),
+      el('button', { class: 'btn small', onclick: (e) => { markTutorialDone(false); if (S && S.screen === 'game') { S.tut = 0; save(); } e.currentTarget.textContent = '次からチュートリアルが出ます'; e.currentTarget.disabled = true; } }, 'チュートリアルをもう一度見る')),
+    () => { if (S && S.screen === 'game') refreshAfterModal(); });
+  }
+
   function header() {
     return el('header', { class: 'hud' },
       el('div', { class: 'code' }, '島コード ', el('b', null, S.code)),
+      el('button', { class: 'icon-btn', 'aria-label': 'あそびかた', onclick: () => { clearCoach(); openHowto(); } }, '？'),
       el('button', { class: 'icon-btn', 'aria-label': Snd.on ? '音を消す' : '音を出す', onclick: (e) => { const on = Snd.toggle(); e.currentTarget.textContent = on ? '🔊' : '🔇'; e.currentTarget.setAttribute('aria-label', on ? '音を消す' : '音を出す'); } }, Snd.on ? '🔊' : '🔇'),
       el('button', { class: 'book-btn', onclick: openNotebook }, '📖 手帳 ', el('span', { class: 'pill' }, `${confirmedCount()}/${MEANINGS.length}`)));
   }
@@ -225,6 +316,7 @@
 
   // ---------- 画面 ----------
   function render() {
+    clearCoach();
     $app.innerHTML = '';
     if (!S || S.screen === 'title') return renderTitle();
     if (S.screen === 'result') return renderResult();
@@ -268,7 +360,8 @@
             const c = Pokogo.normalizeCode(input.value);
             if (!c) return toast('島コードは6文字です（数字の0・1、英字のI・Oは使いません）');
             ensureAudio(); startWith(newState(c));
-          } }, 'この島で遊ぶ'))),
+          } }, 'この島で遊ぶ')),
+        el('button', { class: 'btn small ghost', onclick: openHowto }, '？ あそびかた')),
       el('p', { class: 'note' }, '7匹の島をめぐる、約15分のおはなし')));
   }
 
@@ -342,7 +435,7 @@
     const progress = sc.keys.filter((k) => S.confirmed[k]).length;
     const visits = S.talk[sc.id] || 0;
     const hint = visits <= 1 && !react
-      ? (sc.id === 's1' ? '💡 ことばをタップすると、手帳に意味をメモできるよ。ちがう場面で2回つじつまが合うと「解読」できる！' : sc.hintText)
+      ? (sc.id === 's1' ? (tutOn() ? null : '💡 ことばをタップすると、手帳に意味をメモできるよ。ちがう場面で2回つじつまが合うと「解読」できる！') : sc.hintText)
       : null;
     const extras = [];
     if (sc.needDrops) extras.push(`聞きとり ${Math.min(dropsResolved(sc), sc.needDrops)} / ${sc.needDrops}`);
@@ -376,10 +469,11 @@
             el('button', { class: 'btn truth', onclick: () => judge(false) }, '⭕ ほんと'),
             el('button', { class: 'btn primary lie', onclick: () => judge(true) }, '❌ ウソだ！'))
           : el('div', { class: 'actions' },
-            el('button', { class: 'btn', onclick: () => { $app.innerHTML = ''; renderTalk(step, true); talk(line, sc.char); } }, '🔁 もう一回聞く'),
+            el('button', { class: 'btn', onclick: () => { clearCoach(); $app.innerHTML = ''; renderTalk(step, true); talk(line, sc.char); } }, '🔁 もう一回聞く'),
             done
               ? el('button', { class: 'btn primary pulse', onclick: next }, `${CHARS[sc.char].name}が、なにか言いたそう…`)
-              : el('button', { class: 'btn primary', onclick: () => { $app.innerHTML = ''; renderTalk(step); } }, '💬 話しかける')))));
+              : el('button', { class: 'btn primary', onclick: () => { clearCoach(); $app.innerHTML = ''; renderTalk(step); } }, '💬 話しかける')))));
+    tutorialTalk(sc, done);
   }
 
   function renderTeach(step) {
@@ -392,6 +486,7 @@
       const v = input.value.trim().replace(/\s+/g, '');
       if (!v) return toast('ことばを入れてね');
       S.taught[t.store] = v.slice(0, 12);
+      if (tutOn() && sc.id === 's1') S.tut = 6;
       S._curKey = step.key;
       next();
     };
@@ -402,6 +497,7 @@
         el('p', { class: 'hint' }, t.hint),
         el('div', { class: 'teach-row' }, input, el('button', { class: 'btn primary', onclick: submit }, '教える')))));
     setTimeout(() => input.focus({ preventScroll: true }), 50);
+    if (tutOn() && sc.id === 's1') coach('.teach-row', `こんどは、あなたがことばを教える番！ ${t.hint.replace('教えてあげよう。', '')}思いついたことばを入れて「教える」をタップ。`);
   }
 
   function renderSay(step) {
@@ -450,7 +546,7 @@
         rerender();
       }, 500);
     }
-    const finish = (kind) => { S.ending = { kind, seq: st.seq.slice() }; S.screen = 'result'; save(); render(); };
+    const finish = (kind) => { if (tutOn()) { S.tut = -1; markTutorialDone(); } S.ending = { kind, seq: st.seq.slice() }; S.screen = 'result'; save(); render(); };
 
     $app.append(el('div', { class: 'screen' }, header(), stg,
       el('div', { class: 'panel build' },
@@ -465,6 +561,7 @@
           : [tileView, el('div', { class: 'actions' },
             el('button', { class: 'btn', onclick: () => { st.seq = []; rerender(); } }, 'けす'),
             el('button', { class: 'btn primary', onclick: say }, '📣 伝える'))])));
+    if (tutOn() && !resp && !st.seq.length) coach('.tiles', '覚えたぽこ語をタップして並べ、「📣 伝える」で伝えよう。何を伝えたいかは、上に書いてあるよ。');
   }
 
   function renderResult() {
@@ -494,6 +591,7 @@
 
   // ---------- 手帳 ----------
   function modal(content, onClose) {
+    clearCoach();
     const m = el('div', { class: 'modal', onclick: (e) => { if (e.target === m) close(); } },
       el('div', { class: 'sheet' }, el('button', { class: 'close', 'aria-label': 'とじる', onclick: () => close() }, '×'), content));
     function close() { m.remove(); if (onClose) onClose(); }
@@ -553,10 +651,11 @@
     // 解読ずみの単語のカードは候補から外す（選ぶ枚数がだんだん減っていく）
     const grid = el('div', { class: 'cards' }, CARDS.filter((c) => !usedByConfirmed.has(c.id) || c.id === id).map((c) => el('button', {
       class: 'card' + (S.guess[id] === c.id ? ' sel' : ''),
-      onclick: () => { Snd.sfx('pick'); S.guess[id] = c.id; checkConfirm(); close(); },
+      onclick: () => { Snd.sfx('pick'); S.guess[id] = c.id; if (tutOn() && S.tut <= 1) S.tut = 2; checkConfirm(); close(); },
     }, el('span', { class: 'ic' }, c.icon), el('span', { class: 'lb' }, c.label))));
     close = modal(el('div', null,
       el('h2', null, `「${snd(id)}」って、どういう意味？`),
+      tutOn() && S.tut <= 1 && !confirmed ? el('p', { class: 'tip' }, '💡 このことばを聞いた場面が下に出るよ。しぐさや💭が手がかり。意味だと思う絵カードを選ぼう。') : null,
       confirmed ? el('p', { class: 'ok-note' }, `解読ずみ：${CARD[id].icon} ${CARD[id].label}`) : null,
       st === 'bad' ? el('p', { class: 'bad-note' }, '？ この意味だと、つじつまが合わない場面があるみたい…') : null,
       el('div', { class: 'ctx' }, el('h3', null, `聞いた場面（${ctx.length}）`),
@@ -564,7 +663,8 @@
           el('div', { class: 'ctx-line' }, `${c.who}：「${c.text}」`, c.bubble ? ` 💭${c.bubble}` : ''),
           c.gesture ? el('div', { class: 'ctx-g' }, `（${c.gesture}）`) : null))),
       confirmed ? null : [grid, el('button', { class: 'btn small', onclick: () => { delete S.guess[id]; save(); close(); } }, 'わからない（メモを消す）')]),
-    () => { if (fromBook) openNotebook(); else refreshAfterModal(); });
+    () => { clearCoach(); if (fromBook) openNotebook(); else refreshAfterModal(); });
+    if (tutOn() && S.tut <= 1 && !confirmed) S.tut = 1;
   }
 
   // ごろりの「…」の単語：知っている言葉のどれかを当てる

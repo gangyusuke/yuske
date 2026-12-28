@@ -310,3 +310,23 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .chars.crowd .thought { display: none; }
 .lineup.all { height: 76px; gap: 4px; flex-wrap: nowrap; justify-content: center; width: 100%; max-width: 440px; }
 .lineup.all img, .lineup.all img:nth-child(2) { height: auto; max-height: 100%; width: calc((100% - 24px) / 7); object-fit: contain; }
+
+/* ================= チュートリアル ================= */
+.coach { position: fixed; z-index: 60; background: var(--ink); color: #fff; border-radius: 16px; padding: 12px 14px 10px; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: pop .3s; font-size: 15px; line-height: 1.6; }
+.coach p { margin: 0 0 8px; }
+.coach::before { content: ''; position: absolute; left: var(--ax, 50%); width: 0; height: 0; border: 9px solid transparent; transform: translateX(-50%); }
+.coach.below::before { top: -17px; border-bottom-color: var(--ink); }
+.coach.above::before { bottom: -17px; border-top-color: var(--ink); }
+.coach-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.coach-skip { border: 0; background: none; color: rgba(255,255,255,.7); font-size: 13px; text-decoration: underline; padding: 6px 0; min-height: 32px; }
+.coach .btn.primary { min-height: 40px; }
+.coach-ring { position: relative; z-index: 5; animation: ring 1.3s ease-out infinite !important; border-radius: 16px; }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(255,138,92,.85); } 100% { box-shadow: 0 0 0 14px rgba(255,138,92,0); } }
+.btn.ghost { background: transparent; box-shadow: none; text-decoration: underline; }
+.howto-list { list-style: none; padding: 0; margin: 8px 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.howto-list li { display: flex; gap: 12px; align-items: flex-start; background: #f3efe2; border-radius: 14px; padding: 10px 12px; }
+.howto-list .hw-ic { font-size: 26px; line-height: 1; }
+.howto-list b { font-size: 15px; }
+.howto-list p { margin: 2px 0 0; font-size: 14px; line-height: 1.6; }
+.icon-btn { font-weight: 900; font-size: 17px; }
+.tip { margin: 0 0 8px; font-size: 14px; line-height: 1.6; background: #fff3c4; border-radius: 12px; padding: 8px 12px; }
