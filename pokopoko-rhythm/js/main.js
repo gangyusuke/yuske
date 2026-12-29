@@ -61,6 +61,9 @@
         el('span', { class: 'name' }, el('b', null, open ? s.title : '？？？'), el('small', null, open ? s.who : '前のステージで OK 以上をとろう')),
         el('span', { class: 'medal' }, best ? (rankOf(best.score).medal || '') : open ? '' : '🔒'));
       })),
+      el('div', { class: 'sound-check' },
+        el('button', { class: 'btn', onclick: () => { A.ensure(); A.setMuted(false); A.play('fanfare'); } }, '🔈 音のテスト'),
+        el('small', null, '音が出ないときは、端末の音量を上げてね。iPhone は、マナーモードを切ると確実です。')),
       el('p', { class: 'foot' }, '🎧 イヤホンや音ありで遊んでね。スペースキーでもタップできるよ。'),
     );
   }

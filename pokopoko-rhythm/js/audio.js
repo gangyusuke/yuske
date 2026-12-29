@@ -26,8 +26,35 @@
         const d = this.noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       }
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state !== 'running') this.ctx.resume();
+      this.unlock();
       return true;
+    },
+
+    // iPhone のマナーモード（消音スイッチ）でも鳴るようにする
+    unlock() {
+      if (this.unlocked) return;
+      this.unlocked = true;
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* 未対応 */ }
+      // 無音の <audio> を流すと、iOS が「再生」扱いになり、消音スイッチの影響を受けなくなる
+      try {
+        const rate = 8000, n = 800, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+        const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+        w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+        v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+        v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+        const tag = document.createElement('audio');
+        tag.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+        tag.loop = true;
+        tag.setAttribute('playsinline', '');
+        const p = tag.play();
+        if (p && p.catch) p.catch(() => { this.unlocked = false; });
+        this.silentTag = tag;
+      } catch (e) { /* 鳴らせなくても続ける */ }
+      // 1サンプルだけ鳴らして、音の出口を起こす
+      const b = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+      const src = this.ctx.createBufferSource();
+      src.buffer = b; src.connect(this.ctx.destination); src.start(0);
     },
     now() { return this.ctx ? this.ctx.currentTime : 0; },
     // 実際に耳に届くまでの遅れ（端末による）
@@ -168,6 +195,9 @@
       }
     },
   };
+
+  // 画面にさわったら、いつでも音を起こす（iPhone は touchend でないと起きないことがある）
+  ['pointerdown', 'touchend', 'keydown'].forEach((t) => document.addEventListener(t, () => A.ensure(), { capture: true, passive: true }));
 
   global.Audio2 = A;
 })(window);

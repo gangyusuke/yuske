@@ -155,3 +155,6 @@ h1 { margin: 4px 0 0; text-align: center; line-height: 1; letter-spacing: 2px; }
 .stats { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; font-size: 13px; opacity: .8; }
 .result-btns { display: flex; flex-direction: column; gap: 8px; align-items: stretch; align-self: stretch; }
 .clear { margin: 0; font-weight: 700; text-align: center; }
+.sound-check { display: flex; align-items: center; gap: 10px; background: #fff8; border-radius: 16px; padding: 8px 10px; }
+.sound-check .btn { flex: none; padding: 9px 14px; font-size: 14px; }
+.sound-check small { font-size: 12px; line-height: 1.5; }
